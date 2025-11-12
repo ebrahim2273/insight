@@ -1,0 +1,102 @@
+InSight — Run in VS Code (Windows)
+=================================
+
+This guide explains how to run the InSight project in Visual Studio Code on Windows.
+
+Project folder to open in VS Code
+- Open this folder: `c:\Users\2014023400\Desktop\InSight Ultimate\Insight Backup\Insight`
+
+1) Install required VS Code extensions
+- Install the `Python` extension (by Microsoft).
+- (Recommended) Install `Pylance` for better IntelliSense.
+
+2) Select the Python interpreter
+- Press `Ctrl + Shift + P` → type `Python: Select Interpreter` → Enter.
+- Choose the interpreter from the project’s virtual environment:
+  `Insight\venv\Scripts\python.exe`
+- If it does not appear, click `Enter interpreter path…` and browse to:
+  `c:\Users\2014023400\Desktop\InSight Ultimate\Insight Backup\Insight\venv\Scripts\python.exe`
+
+3) Initialize the environment (first-time setup)
+- Option A: Use the initializer (recommended)
+  1. Open VS Code’s integrated terminal: `Terminal` → `New Terminal`.
+  2. Run: `init_project.bat`  (or `init_project.bat --start` to auto-start the server after setup)
+- Option B: Manual steps
+  1. In the terminal, activate the venv: `venv\Scripts\activate`
+  2. Install deps: `pip install -r requirements.txt`
+  3. Ensure model files exist under `models\` (the initializer downloads them if missing).
+
+4) Quick run from VS Code
+- Open `app_basic.py` in the editor.
+- Press `F5` or use the Run & Debug view and choose `Python: Current File`.
+- The server starts and logs will appear in the terminal.
+- Open your browser to: `http://127.0.0.1:5000/`
+
+5) Create a debug configuration (optional but recommended)
+- Create `.vscode\launch.json` with this configuration:
+
+  {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Run InSight (app_basic.py)",
+        "type": "python",
+        "request": "launch",
+        "program": "${workspaceFolder}/app_basic.py",
+        "cwd": "${workspaceFolder}",
+        "console": "integratedTerminal",
+        "env": {
+          "INSIGHT_VOTE_REQUIRED": "5",
+          "INSIGHT_VOTE_WINDOW": "5",
+          "INSIGHT_VOTE_GAP_SECONDS": "2.0"
+        }
+      }
+    ]
+  }
+
+- After saving, start via `Run and Debug` → `Run InSight (app_basic.py)`.
+
+6) Common commands in the integrated terminal
+- Activate venv: `venv\Scripts\activate`
+- Start server: `python app_basic.py`
+- Stop server: Press `Ctrl + C`
+
+7) Optional: Add a task to run the initializer
+- Create `.vscode\tasks.json`:
+
+  {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Init and Start InSight",
+        "type": "shell",
+        "command": "${workspaceFolder}\\init_project.bat --start",
+        "problemMatcher": []
+      }
+    ]
+  }
+
+- Run it from `Terminal` → `Run Task…` → `Init and Start InSight`.
+
+8) Project basics and paths
+- Main app: `app_basic.py` (Flask server at port 5000)
+- Database: `attendance.db`
+- Logs: `logs\`
+- Face data: `face_data\`
+- Student photos/profiles: `student_data\photos\`, `student_data\profiles\`
+- Config: `app_settings.json` (created by the initializer if missing)
+
+9) Troubleshooting
+- Interpreter mismatch: Re-run `Python: Select Interpreter` and choose the venv.
+- Port already in use: Close other instances using `:5000`. If needed, edit the port in `app_basic.py` (search for `app.run(...)`).
+- OpenCV install issues: Try `pip install opencv-python` or `pip install opencv-contrib-python`.
+- Missing models: Ensure `models\deploy.prototxt` and `models\res10_300x300_ssd_iter_140000.caffemodel` exist. The initializer downloads them.
+- Camera access problems: Check Windows privacy settings for Camera permissions.
+
+10) What to expect on start
+- Console shows startup banner and `Server starting at: http://localhost:5000`.
+- Open:
+  - Dashboard/Home: `http://127.0.0.1:5000/`
+  - Student registration: `http://127.0.0.1:5000/register`
+
+That’s it. With the venv selected and either the quick run or debug configuration, you can run and debug InSight directly in VS Code.

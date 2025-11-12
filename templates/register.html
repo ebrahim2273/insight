@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Student - InSight</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dark-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-animations.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='chatbot.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Register page specific styles */
+        .register-container {
+            min-height: 100vh;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            padding: var(--spacing-lg);
+            padding-top: 90px;
+        }
+
+        /* Keep shared navbar fixed to top on register page */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        .register-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            box-shadow: 0 20px 40px var(--shadow-color);
+            overflow: hidden;
+        }
+
+        .register-header {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-violet) 100%);
+            color: white;
+            padding: var(--spacing-xl);
+            text-align: center;
+        }
+
+        .register-title {
+            font-size: 2.5rem;
+            margin-bottom: var(--spacing-sm);
+            font-weight: 600;
+        }
+
+        .register-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .register-content {
+            padding: var(--spacing-xl);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-xl);
+            align-items: start;
+        }
+
+        .form-section {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: var(--spacing-lg);
+        }
+
+        .camera-section {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: var(--spacing-lg);
+            text-align: center;
+        }
+
+        .section-title {
+            color: var(--text-primary);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: var(--spacing-md);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .form-group {
+            margin-bottom: var(--spacing-md);
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: var(--spacing-xs);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px var(--spacing-md);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        /* Input validation styles */
+        .form-group input.valid,
+        .form-group select.valid {
+            border-color: var(--accent-teal);
+            box-shadow: 0 0 0 2px rgba(32, 201, 151, 0.2);
+        }
+
+        .form-group input.invalid,
+        .form-group select.invalid {
+            border-color: var(--accent-red);
+            box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+        }
+
+        .validation-message {
+            font-size: 0.85rem;
+            margin-top: 5px;
+            padding: 5px 10px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .validation-message.error {
+            color: var(--accent-red);
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            display: block;
+        }
+
+        .validation-message.success {
+            color: var(--accent-teal);
+            background: rgba(32, 201, 151, 0.1);
+            border: 1px solid rgba(32, 201, 151, 0.3);
+            display: block;
+        }
+
+        .camera-container {
+            position: relative;
+            margin: var(--spacing-md) 0;
+            border-radius: 10px;
+            overflow: hidden;
+            background: var(--bg-primary);
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--border-color);
+        }
+
+        .face-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%;
+            height: 70%;
+            border: 3px solid rgba(32, 201, 151, 0.7);
+            border-radius: 50%; /* Make human-face-shaped oval */
+            background: rgba(32, 201, 151, 0.7); /* Semi-transparent teal fill */
+            mix-blend-mode: multiply;
+            z-index: 10;
+            pointer-events: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            display: none;
+        }
+        /* Remove internal guide lines for minimal outline */
+        .face-overlay::before,
+        .face-overlay::after {
+            content: none;
+        }
+        /* Add guide lines inside the oval */
+        .face-overlay::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 8%;
+            bottom: 8%;
+            width: 2px;
+            background: rgba(255,255,255,0.8);
+            transform: translateX(-50%);
+        }
+        .face-overlay::after {
+            content: '';
+            position: absolute;
+            top: 55%;
+            left: 15%;
+            right: 15%;
+            height: 2px;
+            background: rgba(255,255,255,0.8);
+            transform: translateY(-50%);
+        }
+        .face-overlay.face-detected {
+            border-color: rgba(255, 193, 7, 0.9);
+        }
+
+        .face-overlay.face-good {
+            border-color: rgba(32, 201, 151, 0.9);
+            box-shadow: 0 0 20px rgba(32, 201, 151, 0.3);
+        }
+
+        .face-overlay.face-fair {
+            border-color: rgba(255, 193, 7, 0.9);
+            animation: pulse-warning 2s infinite;
+        }
+
+        .face-overlay.face-poor {
+            border-color: rgba(220, 53, 69, 0.9);
+            animation: pulse-error 1s infinite;
+        }
+
+        @keyframes pulse-warning {
+            0%, 100% { 
+                opacity: 0.9; 
+                box-shadow: 0 0 10px rgba(255, 193, 7, 0.2);
+            }
+            50% { 
+                opacity: 0.6; 
+                box-shadow: 0 0 20px rgba(255, 193, 7, 0.4);
+            }
+        }
+
+        @keyframes pulse-error {
+            0%, 100% { 
+                opacity: 0.9; 
+                box-shadow: 0 0 10px rgba(220, 53, 69, 0.2);
+            }
+            50% { 
+                opacity: 0.5; 
+                box-shadow: 0 0 25px rgba(220, 53, 69, 0.5);
+            }
+        }
+
+        /* Green pulse when face is properly aligned */
+        @keyframes pulse-green {
+            0%, 100% {
+                opacity: 0.95;
+                box-shadow: 0 0 14px rgba(32, 201, 151, 0.25);
+            }
+            50% {
+                opacity: 1;
+                box-shadow: 0 0 28px rgba(32, 201, 151, 0.45);
+            }
+        }
+
+        .face-feedback {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            z-index: 15;
+            display: none;
+            transition: all 0.3s ease;
+        }
+
+        .face-feedback.show {
+            display: block;
+        }
+
+        .face-feedback.success {
+            background: rgba(32, 201, 151, 0.9);
+        }
+
+        .face-feedback.warning {
+            background: rgba(255, 193, 7, 0.9);
+        }
+
+        .face-feedback.error {
+            background: rgba(220, 53, 69, 0.9);
+        }
+
+        #videoElement {
+            width: 100%;
+            height: auto;
+            max-height: 400px;
+            object-fit: cover;
+            display: none;
+        }
+
+        .camera-placeholder {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column; /* stack buttons vertically */
+            align-items: center;    /* center the stack under the preview */
+            gap: var(--spacing-sm);
+            justify-content: center;
+            margin: var(--spacing-md) 0;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        /* Make camera control buttons square and consistent width */
+        .controls .btn {
+            border-radius: 0;
+            width: 100%;
+            max-width: 280px;  /* uniform width for alignment */
+        }
+        .btn {
+            padding: 10px var(--spacing-md);
+            border: none;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-teal) 0%, var(--accent-blue) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(32, 201, 151, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--text-secondary) 0%, var(--border-color) 100%);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-red) 0%, #e74c3c 100%);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-violet) 100%);
+            color: white;
+            /* Remove forced full-width to keep alignment with other controls */
+            width: auto;
+            padding: var(--spacing-md);
+            font-size: 1.1rem;
+            /* Remove extra top margin to align in the same row */
+            margin-top: 0;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .photo-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: var(--spacing-sm);
+            margin-top: var(--spacing-md);
+            max-height: 200px;
+            overflow-y: auto;
+            padding: var(--spacing-sm);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-primary);
+        }
+
+        .photo-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid var(--border-color);
+        }
+
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .remove-btn {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .remove-btn:hover {
+            background: #c82333;
+        }
+
+        .progress-section {
+            margin: var(--spacing-md) 0;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: var(--spacing-sm) 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-blue));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: var(--spacing-xs);
+        }
+
+        .auto-capture-info {
+            margin: var(--spacing-md) 0;
+            padding: var(--spacing-md);
+            background: var(--bg-primary);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar-auto {
+            width: 100%;
+            height: 12px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            overflow: hidden;
+            margin: var(--spacing-sm) 0;
+        }
+
+        .progress-fill-auto {
+            height: 100%;
+            background: linear-gradient(135deg, var(--accent-teal) 0%, var(--accent-blue) 100%);
+            width: 0%;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .progress-fill-auto::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .progress-text-auto {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .alert {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-weight: 500;
+        }
+
+        .alert-error {
+            background: rgba(220, 53, 69, 0.1);
+            color: var(--accent-red);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+
+        .alert-success {
+            background: rgba(32, 201, 151, 0.1);
+            color: var(--accent-teal);
+            border: 1px solid rgba(32, 201, 151, 0.3);
+        }
+
+        .alert-info {
+            background: rgba(102, 126, 234, 0.1);
+            color: var(--accent-blue);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .instructions {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .instructions h4 {
+            color: var(--accent-blue);
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            color: var(--text-secondary);
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .register-container {
+                padding: var(--spacing-md);
+            }
+            
+            .register-content {
+                padding: var(--spacing-md);
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: var(--spacing-lg);
+            }
+            
+            .camera-container {
+                height: 250px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 200px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .register-title {
+                font-size: 2rem;
+            }
+            
+            .camera-container {
+                height: 200px;
+            }
+        }
+
+        /* Confidence meter styles (inside style block) */
+        .confidence-meter {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 10px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 15;
+            display: none;
+        }
+        .confidence-meter.show { display: block; }
+        .confidence-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f1c40f, #2ecc71); }
+        .confidence-text { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 0.9rem; }
+
+        /* Distance indicators */
+        .distance-indicators {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            background: rgba(0,0,0,0.5);
+            padding: 6px 10px;
+            border-radius: 20px;
+            z-index: 15;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .distance-indicators.show { display: inline-block; }
+        /* Aligned state pulses green */
+        .face-overlay.aligned {
+            animation: pulse-green 1.8s infinite;
+        }
+
+        /* Coverage percentage badge */
+        .coverage-display {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            z-index: 15;
+            display: none;
+        }
+        .coverage-display.show { display: inline-block; }
+
+        /* Ideal face demo overlay (simple silhouette) */
+        .ideal-face-demo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.18;
+            z-index: 12;
+            pointer-events: none;
+        }
+        /* Shutter flash overlay */
+        #shutterFlash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            opacity: 0;
+            display: none;
+            z-index: 100;
+            transition: opacity 120ms ease;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="register-container">
+{% include 'navbar.html' %}
+    <div class="viewport-16-9">
+      <div class="viewport-content">
+    <div class="register-wrapper">
+        <div class="register-header">
+            <h1 class="register-title">Register New Student</h1>
+            <p class="register-subtitle">Capture multiple photos to train the face recognition system</p>
+        </div>
+
+        <div class="register-content">
+    <a id="backToDashboard" href="/dashboard" class="btn btn-outline" style="margin-bottom: var(--spacing-md);" aria-label="Back to Dashboard (Esc)">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+
+            <div class="main-content">
+                <div class="form-section">
+                    <div class="section-title">
+                        <i class="fas fa-user-plus"></i>
+                        Student Information
+                    </div>
+                    
+
+                    <form id="registrationForm">
+                        <div class="form-group">
+                            <label for="studentName">Student Name *</label>
+                            <input type="text" id="studentName" name="name" required placeholder="Enter full name">
+                            <div class="validation-message" id="nameValidation"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="studentId">Student ID *</label>
+                            <input type="text" id="studentId" name="student_id" required placeholder="Enter student ID">
+                            <div class="validation-message" id="idValidation"></div>
+                        </div>
+
+                        <div class="form-group" id="classSelectGroup">
+                            <label for="classSelect">Select Class *</label>
+                            <select id="classSelect" name="class_id" required>
+                                <option value="">Choose a class...</option>
+                            </select>
+                            <div class="validation-message" id="classValidation"></div>
+                        </div>
+                        <div id="hiddenClassContainer" style="display: none;">
+                            <input type="hidden" id="hiddenClassId" name="preselected_class_id" value="">
+                        </div>
+                        <script>
+                            (function() {
+                                const params = new URLSearchParams(window.location.search);
+                                const source = params.get('source');
+                                const cid = params.get('class_id');
+                                if ((source === 'class' || source === 'unknown') && cid) {
+                                    const group = document.getElementById('classSelectGroup');
+                                    const hiddenContainer = document.getElementById('hiddenClassContainer');
+                                    const hiddenInput = document.getElementById('hiddenClassId');
+                                    if (group) group.style.display = 'none';
+                                    if (hiddenContainer) hiddenContainer.style.display = 'block';
+                                    if (hiddenInput) hiddenInput.value = cid;
+                                    const validMsg = document.getElementById('classValidation');
+                                    if (validMsg) {
+                                        validMsg.textContent = '✓ Class preselected';
+                                        validMsg.className = 'validation-message success';
+                                    }
+                                }
+                            })();
+                        </script>
+
+                        <div class="progress-section">
+                            <h4>Photo Capture Progress</h4>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <div class="progress-text" id="progressText">0 of 20 photos captured</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success" id="registerBtn" disabled>
+                            <i class="fas fa-user-check"></i>
+                            Register Student
+                        </button>
+                    </form>
+
+                    <div id="alertContainer"></div>
+                </div>
+
+                <div class="camera-section">
+                    <div class="section-title">
+                        <i class="fas fa-camera"></i>
+                        Camera Capture
+                    </div>
+                    
+                    <div class="camera-container">
+                        <video id="videoElement" autoplay muted></video>
+                        <div id="shutterFlash"></div>
+                        <div class="face-overlay" id="faceOverlay">
+                            <svg class="ideal-face-demo" width="140" height="180" viewBox="0 0 140 180" aria-hidden="true">
+                                <ellipse cx="70" cy="70" rx="45" ry="55" fill="#ffffff" />
+                                <rect x="35" y="120" width="70" height="40" rx="20" fill="#ffffff" />
+                            </svg>
+                        </div>
+<div class="distance-indicators" id="distanceIndicators"><i class="fas fa-arrows-alt-v"></i> <span id="distanceText">Move closer</span></div>
+<div class="confidence-meter" id="confidenceMeter">
+  <div class="confidence-fill" id="confidenceFill"></div>
+  <div class="confidence-text" id="confidenceText">Confidence: 0%</div>
+</div>
+<div class="coverage-display" id="coverageDisplay">Coverage: 0%</div>
+<div class="face-feedback" id="faceFeedback">Align face within the oval guide</div>
+                        <div id="cameraPlaceholder" class="camera-placeholder">
+                            <i class="fas fa-camera" style="font-size: 3rem; margin-bottom: var(--spacing-sm);"></i>
+                            <p>Camera preview will appear here</p>
+                            <p>Fill in all required fields to enable camera</p>
+                        </div>
+
+                    </div> <!-- Added: properly close .camera-container before controls -->
+
+                    <div class="controls">
+                        <button id="startCamera" class="btn btn-primary">
+                            <i class="fas fa-play"></i>
+                            Start Camera
+                        </button>
+                        <button id="autoCapture" class="btn btn-success" disabled>
+                            <i class="fas fa-magic"></i>
+                            START CAPTURE NOW (20 photos)
+                        </button>
+                        <button id="stopCamera" class="btn btn-danger" disabled>
+                            <i class="fas fa-stop"></i>
+                            Stop Camera
+                        </button>
+                        <button id="retryEnroll" class="btn btn-warning" style="display:none;">
+                            <i class="fas fa-redo"></i>
+                            Retry Enrollment
+                        </button>
+                        <button id="testRecognition" class="btn btn-info" style="display:none;">
+                            <i class="fas fa-user-check"></i>
+                            Test Recognition Now
+                        </button>
+                    </div>
+
+                    <div class="pose-guidance" style="margin-top: var(--spacing-md); text-align:left;">
+                        <h4>Pose Guidance</h4>
+                        <p>Capture mix: front, slight left/right, up/down. Keep lighting even.</p>
+                        <ul style="margin-left:16px;">
+                            <li>Front neutral</li>
+                            <li>Turn head slightly left and right</li>
+                            <li>Look slightly up and down</li>
+                            <li>Keep face centered and well-lit</li>
+                        </ul>
+                    </div>
+                    <!-- Auto-capture progress info -->
+                    <div id="autoCaptureInfo" style="display: none; margin-top: var(--spacing-md);">
+                        <h4>Auto-Capture Progress</h4>
+                        <div class="progress-bar-auto">
+                            <div class="progress-fill-auto" id="autoProgressFill"></div>
+                        </div>
+                        <div class="progress-text-auto" id="autoProgressText">Preparing...</div>
+                    </div>
+
+                    <!-- Photo gallery -->
+                    <div id="photoGallery" class="photo-gallery" style="margin-top: var(--spacing-md);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Include Chatbot -->
+    {% include 'chatbot.html' %}
+
+    <script>
+        let videoElement = document.getElementById('videoElement');
+        let startBtn = document.getElementById('startCamera');
+        let autoCaptureBtn = document.getElementById('autoCapture');
+        let stopBtn = document.getElementById('stopCamera');
+        let registerBtn = document.getElementById('registerBtn');
+        let placeholder = document.getElementById('cameraPlaceholder');
+        let photoGallery = document.getElementById('photoGallery');
+        let progressFill = document.getElementById('progressFill');
+        let progressText = document.getElementById('progressText');
+        let autoCaptureInfo = document.getElementById('autoCaptureInfo');
+        let autoProgressFill = document.getElementById('autoProgressFill');
+        let autoProgressText = document.getElementById('autoProgressText');
+        let retryBtn = document.getElementById('retryEnroll');
+        let testBtn = document.getElementById('testRecognition');
+        let qualityHistory = [];
+        // Auto-trigger and centering helpers
+        let autoTriggerActive = false;
+        let centeredStartAt = null;
+        let countdownTimer = null;
+        let countdownValue = 3;
+        // Registration state flag to pause preview polling and avoid server contention
+        let isRegistering = false;
+        
+        let currentStream = null;
+        let capturedPhotos = [];
+        let isAutoCapturing = false;
+        let autoCanvas = null;
+        let autoCtx = null;
+        const minPhotos = 20;
+        const maxPhotos = 20;
+        const autoPhotos = 20; // Number of photos for auto-capture
+        // Unknown tracker prefill state
+        let unknownPrefillId = null;
+
+        // Input validation functions
+        function validateName() {
+            const nameInput = document.getElementById('studentName');
+            const nameValidation = document.getElementById('nameValidation');
+            const name = nameInput.value.trim();
+            
+            if (name.length === 0) {
+                nameInput.classList.remove('valid');
+                nameInput.classList.add('invalid');
+                nameValidation.textContent = 'Student name is required';
+                nameValidation.className = 'validation-message error';
+                return false;
+            } else if (name.length < 2) {
+                nameInput.classList.remove('valid');
+                nameInput.classList.add('invalid');
+                nameValidation.textContent = 'Name must be at least 2 characters long';
+                nameValidation.className = 'validation-message error';
+                return false;
+            } else if (!/^[a-zA-Z\s]+$/.test(name)) {
+                nameInput.classList.remove('valid');
+                nameInput.classList.add('invalid');
+                nameValidation.textContent = 'Name can only contain letters and spaces';
+                nameValidation.className = 'validation-message error';
+                return false;
+            } else {
+                nameInput.classList.remove('invalid');
+                nameInput.classList.add('valid');
+                nameValidation.textContent = '✓ Valid name';
+                nameValidation.className = 'validation-message success';
+                return true;
+            }
+        }
+
+        function validateStudentId() {
+            const idInput = document.getElementById('studentId');
+            const idValidation = document.getElementById('idValidation');
+            const studentId = idInput.value.trim();
+            
+            if (studentId.length === 0) {
+                idInput.classList.remove('valid');
+                idInput.classList.add('invalid');
+                idValidation.textContent = 'Student ID is required';
+                idValidation.className = 'validation-message error';
+                return false;
+            } else if (studentId.length < 3) {
+                idInput.classList.remove('valid');
+                idInput.classList.add('invalid');
+                idValidation.textContent = 'Student ID must be at least 3 characters long';
+                idValidation.className = 'validation-message error';
+                return false;
+            } else if (!/^[a-zA-Z0-9]+$/.test(studentId)) {
+                idInput.classList.remove('valid');
+                idInput.classList.add('invalid');
+                idValidation.textContent = 'Student ID can only contain letters and numbers';
+                idValidation.className = 'validation-message error';
+                return false;
+            } else {
+                idInput.classList.remove('invalid');
+                idInput.classList.add('valid');
+                idValidation.textContent = '✓ Valid student ID';
+                idValidation.className = 'validation-message success';
+                return true;
+            }
+        }
+
+        function validateClass() {
+            const classSelect = document.getElementById('classSelect');
+            const classValidation = document.getElementById('classValidation');
+            const hiddenClass = document.getElementById('hiddenClassId');
+            const preselected = hiddenClass && hiddenClass.value;
+            
+            if (preselected) {
+                if (classSelect) {
+                    classSelect.classList.remove('invalid');
+                    classSelect.classList.add('valid');
+                }
+                classValidation.textContent = '✓ Class preselected';
+                classValidation.className = 'validation-message success';
+                return true;
+            }
+            
+            const classId = classSelect.value;
+            
+            if (!classId) {
+                classSelect.classList.remove('valid');
+                classSelect.classList.add('invalid');
+                classValidation.textContent = 'Please select a class';
+                classValidation.className = 'validation-message error';
+                return false;
+            } else {
+                classSelect.classList.remove('invalid');
+                classSelect.classList.add('valid');
+                classValidation.textContent = '✓ Class selected';
+                classValidation.className = 'validation-message success';
+                return true;
+            }
+        }
+
+        function validateForm() {
+            const nameValid = validateName();
+            const idValid = validateStudentId();
+            const classValid = validateClass();
+            // Photos are optional for submission; backend can use saved photos
+            const formValid = nameValid && idValid && classValid;
+
+            // Enable/disable camera based on form validation
+            startBtn.disabled = !formValid;
+
+            if (formValid) {
+                document.getElementById('cameraPlaceholder').querySelector('p:last-child').textContent = 'Click "Start Camera" to begin photo capture (optional)';
+            } else {
+                document.getElementById('cameraPlaceholder').querySelector('p:last-child').textContent = 'Fill in all required fields to enable camera';
+            }
+
+            // Allow registering even without photos
+            registerBtn.disabled = !formValid;
+            return formValid;
+        }
+
+        // Event listeners for real-time validation
+        document.getElementById('studentName').addEventListener('input', () => {
+            validateName();
+            validateForm();
+        });
+        document.getElementById('studentId').addEventListener('input', () => {
+            validateStudentId();
+            validateForm();
+        });
+        document.getElementById('classSelect').addEventListener('change', () => {
+            validateClass();
+            validateForm();
+        });
+
+        // Event listeners
+        startBtn.addEventListener('click', startCamera);
+        autoCaptureBtn.addEventListener('click', () => {
+    console.log('[AutoCapture] Button clicked');
+    autoCaptureBtn.disabled = true;
+    autoCaptureBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Capturing...';
+    startAutoCapture().finally(() => {
+        autoCaptureBtn.disabled = false;
+        autoCaptureBtn.innerHTML = '<i class="fas fa-magic"></i> START CAPTURE NOW (20 photos)';
+    });
+});
+        stopBtn.addEventListener('click', stopCamera);
+        document.getElementById('registrationForm').addEventListener('submit', registerStudent);
+        retryBtn.addEventListener('click', () => { capturedPhotos = []; photoGallery.innerHTML=''; updateProgress(); showAlert('You can retry enrollment now.', 'info'); });
+        testBtn.addEventListener('click', () => { window.location.href = '/attendance'; });
+
+        // Auto-capture functionality
+        async function startAutoCapture() {
+            if (isAutoCapturing || !currentStream) return;
+            
+            isAutoCapturing = true;
+            autoCaptureCancel = false;
+            autoCaptureBtn.disabled = true;
+            // Keep stop enabled to allow cancellation during capture
+            stopBtn.disabled = false;
+            autoCaptureInfo.style.display = 'block';
+            autoProgressFill.style.width = '0%';
+            autoProgressText.textContent = 'Capture starting...';
+            
+            // Clear existing photos for auto-capture
+            capturedPhotos = [];
+            photoGallery.innerHTML = '';
+            
+            try {
+                // Wait until video element has frames ready
+                await waitForVideoReady();
+                // Ensure a face is present before starting auto-capture
+                autoProgressText.textContent = 'Align face within the oval guide';
+                await waitForGoodFaceQuality();
+                
+                // 3-2-1 visual countdown within ~1 second total
+                let countdownVals = [3,2,1];
+                for (let i = 0; i < countdownVals.length; i++) {
+                    autoProgressText.textContent = `Starting capture in ${countdownVals[i]}...`;
+                    const fb = document.getElementById('faceFeedback');
+                    if (fb) { fb.textContent = `Starting capture in ${countdownVals[i]}...`; fb.className = 'face-feedback show success'; }
+                    await new Promise(res => setTimeout(res, 333));
+                }
+                autoProgressText.textContent = 'Capturing...';
+                
+                // Prepare auto-capture with reusable canvas
+                if (!autoCanvas) {
+                    autoCanvas = document.createElement('canvas');
+                    autoCtx = autoCanvas.getContext('2d');
+                }
+                const CAPTURE_W = 1280, CAPTURE_H = 720;
+                autoCanvas.width = CAPTURE_W;
+                autoCanvas.height = CAPTURE_H;
+                
+                function playShutterSound() {
+                    try {
+                        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                        const o = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(600, ctx.currentTime);
+                        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+                        g.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.02);
+                        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
+                        o.connect(g).connect(ctx.destination);
+                        o.start();
+                        o.stop(ctx.currentTime + 0.12);
+                    } catch (_) { /* ignore sound errors */ }
+                }
+                
+                function triggerShutterFlash() {
+                    const flash = document.getElementById('shutterFlash');
+                    if (!flash) return;
+                    flash.style.display = 'block';
+                    flash.style.opacity = '0.85';
+                    setTimeout(() => { flash.style.opacity = '0'; flash.style.display = 'none'; }, 120);
+                }
+                
+                // Upload a single photo per capture with retry
+                function uploadPhotoPerCapture(sid, dataUrl, index, attempt = 1) {
+                    if (!sid) return;
+                    console.log(`[AutoCapture] Uploading photo ${index} attempt ${attempt}`);
+                    fetch('/api/capture-photos', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_id: sid, images: [dataUrl] })
+                    }).then(async (resp) => {
+                        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                        const json = await resp.json();
+                        console.log(`[AutoCapture] Photo ${index} upload success`, json);
+                    }).catch((err) => {
+                        console.warn(`[AutoCapture] Photo ${index} upload failed`, err);
+                        if (attempt < 3 && !autoCaptureCancel) {
+                            setTimeout(() => uploadPhotoPerCapture(sid, dataUrl, index, attempt + 1), 300);
+                        }
+                    });
+                }
+                
+                const sidEl = document.getElementById('studentId');
+const sid = sidEl ? sidEl.value.trim() : '';
+let capturedCount = 0;
+                function captureOne() {
+                    try {
+                        // Draw full frame then crop to centered ROI that matches the oval overlay
+                        // Draw full frame as-is (avoid unintended vertical flip)
+                        autoCtx.drawImage(videoElement, 0, 0, CAPTURE_W, CAPTURE_H);
+                        const roiW = Math.round(CAPTURE_W * 0.6);
+                        const roiH = Math.round(CAPTURE_H * 0.7);
+                        const roiX = Math.round((CAPTURE_W - roiW) / 2);
+                        const roiY = Math.round((CAPTURE_H - roiH) / 2);
+                        const roiCanvas = document.createElement('canvas');
+                        roiCanvas.width = roiW;
+                        roiCanvas.height = roiH;
+                        const roiCtx = roiCanvas.getContext('2d');
+                        roiCtx.drawImage(autoCanvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
+                        const dataUrl = roiCanvas.toDataURL('image/jpeg', 0.7);
+                        capturedPhotos.push(dataUrl);
+                        capturedCount++;
+                        console.log(`[AutoCapture] Captured ${capturedCount}/${autoPhotos}`);
+                        const progress = (capturedCount / autoPhotos) * 100;
+                        autoProgressFill.style.width = progress + '%';
+                        autoProgressText.textContent = `Capturing photo ${capturedCount} of ${autoPhotos}...`;
+                        updatePhotoGallery();
+                        updateProgress();
+                        playShutterSound();
+                        triggerShutterFlash();
+                        // Fire-and-forget upload per capture
+                        uploadPhotoPerCapture(sid, dataUrl, capturedCount);
+                        return true;
+                    } catch (err) {
+                        console.warn('Capture failed, continuing:', err);
+                        return false;
+                    }
+                }
+                
+                async function finalizeCapture() {
+                    // Update gallery once at the end for performance
+                    updatePhotoGallery();
+                    const conf = computeEnrollmentConfidence();
+
+                    // Clear stall watchdog
+                    if (autoStallTimer) { clearTimeout(autoStallTimer); autoStallTimer = null; }
+
+                    // Upload batch to backend for storage/analysis
+                    try {
+                        const sidEl = document.getElementById('studentId');
+                        const sid = sidEl ? sidEl.value.trim() : '';
+                        if (sid) {
+                            autoProgressText.textContent = 'Uploading photos...';
+                            console.log('[AutoCapture] Uploading photos to /api/capture-photos', { count: capturedPhotos.length, student_id: sid });
+                            const resp = await fetch('/api/capture-photos', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ student_id: sid, images: capturedPhotos })
+                            });
+                            const json = await resp.json();
+                            console.log('[AutoCapture] Upload response', json);
+                            if (!json.success) {
+                                showAlert('Upload failed: ' + (json.error || 'Unknown error'), 'warning');
+                            } else {
+                                showAlert(`Uploaded ${json.saved} photos. Faces detected: ${json.faces_detected}.`, 'info');
+                            }
+                        } else {
+                            console.warn('[AutoCapture] No student_id provided, skipping upload.');
+                        }
+                    } catch (err) {
+                        console.error('[AutoCapture] Upload error:', err);
+                        showAlert('Upload error: ' + err.message, 'error');
+                    }
+
+                    if (conf >= 70) {
+                        showAlert(`Auto-capture complete. Quality score: ${conf}/100. Proceed to register.`, 'success');
+                        retryBtn.style.display = 'none';
+                    } else {
+                        // Removed low-quality warning per request
+                        retryBtn.style.display = 'inline-block';
+                    }
+                    testBtn.style.display = 'inline-block';
+                    isAutoCapturing = false;
+                    autoCaptureBtn.disabled = false;
+                    stopBtn.disabled = false;
+                    setTimeout(() => { autoCaptureInfo.style.display = 'none'; }, 1200);
+                }
+                
+                function scheduleBatch(startIndex) {
+                    if (autoCaptureCancel) { finalizeCapture(); return; }
+                    if (startIndex >= autoPhotos) { finalizeCapture(); return; }
+                    const batchEnd = Math.min(startIndex + AUTO_BATCH_SIZE, autoPhotos);
+                    for (let i = startIndex; i < batchEnd; i++) {
+                        if (autoCaptureCancel) break;
+                        captureOne();
+                    }
+                    if (autoCaptureCancel || capturedCount >= autoPhotos) {
+                        finalizeCapture();
+                        return;
+                    }
+                    // Yield to UI thread before next batch
+                    autoCaptureTimer = setTimeout(() => {
+                        scheduleBatch(batchEnd);
+                    }, AUTO_INTERVAL_MS);
+                }
+                
+                // Kick off capture with 1-photo intervals
+                scheduleBatch(0);
+                
+                // Watchdog: restart capture if stalled at 0 photos
+                if (autoStallTimer) { clearTimeout(autoStallTimer); }
+                autoStallTimer = setTimeout(() => {
+                    if (isAutoCapturing && capturedPhotos.length === 0) {
+                        console.warn('[AutoCapture] Stalled at 0 photos, restarting');
+                        showAlert('Capture stalled. Restarting...', 'warning');
+                        if (autoCaptureTimer) { clearTimeout(autoCaptureTimer); autoCaptureTimer = null; }
+                        scheduleBatch(0);
+                    }
+                }, 5000);
+                
+            } catch (error) {
+                console.error('Auto-capture error:', error);
+                showAlert('Auto-capture failed: ' + error.message, 'error');
+                isAutoCapturing = false;
+                autoCaptureBtn.disabled = false;
+                stopBtn.disabled = false;
+                setTimeout(() => { autoCaptureInfo.style.display = 'none'; }, 1200);
+            }
+        }
+        
+        async function waitForGoodFaceQuality() {
+            return new Promise((resolve) => {
+                const start = Date.now();
+                const timeoutMs = 2000; // Fallback to avoid freezing if preview endpoint fails
+                const checkQuality = () => {
+                    // Gate on quality: accept any detected face except 'none' for speed
+                    if (lastFaceQuality && lastFaceQuality.status !== 'none') {
+                        resolve();
+                    } else if (Date.now() - start >= timeoutMs) {
+                        console.warn('[AutoCapture] Preview quality unavailable, proceeding after timeout');
+                        resolve();
+                    } else {
+                        setTimeout(checkQuality, 60);
+                    }
+                };
+                checkQuality();
+            });
+        }
+        
+        async function capturePhotoAuto() {
+            return new Promise((resolve, reject) => {
+                try {
+                    if (!autoCanvas) {
+                        autoCanvas = document.createElement('canvas');
+                        autoCtx = autoCanvas.getContext('2d');
+                    }
+                    // Standardize auto-capture size for speed and consistency
+                    const targetW = 640;
+                    const targetH = 480;
+                    autoCanvas.width = targetW;
+                    autoCanvas.height = targetH;
+                    // Draw auto-capture as-is to prevent vertical inversion
+                    autoCtx.drawImage(videoElement, 0, 0, targetW, targetH);
+                    // Crop to centered ROI before encoding
+                    const roiW = Math.round(targetW * 0.6);
+                    const roiH = Math.round(targetH * 0.7);
+                    const roiX = Math.round((targetW - roiW) / 2);
+                    const roiY = Math.round((targetH - roiH) / 2);
+                    const roiCanvas = document.createElement('canvas');
+                    roiCanvas.width = roiW;
+                    roiCanvas.height = roiH;
+                    const roiCtx = roiCanvas.getContext('2d');
+                    roiCtx.drawImage(autoCanvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
+                    // Use fast synchronous encoding for speed
+                    const dataUrl = roiCanvas.toDataURL('image/jpeg', 0.6);
+                    capturedPhotos.push(dataUrl);
+                    resolve();
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+        
+        // Load classes on page load and prefill from unknown tracker if present
+        window.addEventListener('load', () => { loadClasses(); prefillFromUnknownTracker(); });
+        
+        async function loadClasses() {
+            try {
+                const response = await fetch('/api/classes');
+                const contentType = response.headers.get('content-type') || '';
+                if (!response.ok || !contentType.includes('application/json')) {
+                    throw new Error(`Classes API unavailable (${response.status})`);
+                }
+                const classes = await response.json();
+                const classSelect = document.getElementById('classSelect');
+                
+                // Clear existing options except placeholder
+                [...classSelect.querySelectorAll('option')].forEach((opt, idx) => { if (idx > 0) opt.remove(); });
+                
+                classes.forEach(cls => {
+                    const option = document.createElement('option');
+                    option.value = cls.id;
+                    option.textContent = `${cls.class_name} (${cls.class_code})`;
+                    classSelect.appendChild(option);
+                });
+            } catch (error) {
+                // Gracefully handle unauthenticated or non-JSON responses
+                const classSelect = document.getElementById('classSelect');
+                if (classSelect) {
+                    classSelect.disabled = true;
+                    classSelect.title = 'Login to load classes or create a class from the Classes page.';
+                }
+                console.warn('Classes list unavailable:', error);
+                showAlert('Classes list unavailable. Please login to load classes.', 'warning');
+            }
+        }
+
+        async function prefillFromUnknownTracker() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const uid = params.get('unknown_id');
+                if (!uid) return;
+                unknownPrefillId = uid;
+                showAlert(`Prefilling from ${uid}. You can register immediately.`, 'info');
+                // Fetch snapshot
+                const resp = await fetch(`/api/unknown_faces/${encodeURIComponent(uid)}/snapshot`);
+                if (resp.ok) {
+                    const json = await resp.json();
+                    if (json && json.snapshot_b64) {
+                        capturedPhotos = [json.snapshot_b64];
+                        updatePhotoGallery();
+                        updateProgress();
+                        // Disable camera controls (optional)
+                        if (startBtn) startBtn.disabled = true;
+                        if (autoCaptureBtn) autoCaptureBtn.disabled = true;
+                        if (stopBtn) stopBtn.disabled = true;
+                        if (videoElement) videoElement.style.display = 'none';
+                        if (placeholder) placeholder.style.display = 'block';
+                    }
+                }
+            } catch (e) {
+                console.warn('Unknown prefill failed:', e);
+            }
+        }
+
+        // Face detection and quality variables
+        let faceDetectionInterval;
+        let lastFaceQuality = null;
+        let previewCanvas = null;
+        let previewCtx = null;
+        // Auto-capture async control
+        let autoCaptureCancel = false;
+let autoCaptureTimer = null;
+const AUTO_BATCH_SIZE = 1; // One photo per interval for smooth timing
+const AUTO_INTERVAL_MS = 500; // 500ms intervals per requirement
+let autoStallTimer = null;
+
+        async function startCamera() {
+            try {
+                showAlert('Starting camera...', 'info');
+
+                // Try higher ideal res first, gracefully fallback if device is low-res
+                const constraintsPrimary = {
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        frameRate: { ideal: 30, max: 60 },
+                        facingMode: 'user'
+                    }
+                };
+                const constraintsFallback = {
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        frameRate: { ideal: 30, max: 60 },
+                        facingMode: 'user'
+                    }
+                };
+
+                let stream;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia(constraintsPrimary);
+                } catch (_) {
+                    stream = await navigator.mediaDevices.getUserMedia(constraintsFallback);
+                }
+                
+                currentStream = stream;
+                videoElement.srcObject = stream;
+                videoElement.setAttribute('playsinline', 'true');
+                videoElement.style.display = 'block';
+                placeholder.style.display = 'none';
+
+                // Notify user if the actual track settings are below recommended size
+                const track = stream.getVideoTracks()[0];
+                const settings = track.getSettings ? track.getSettings() : {};
+                if (settings.width && settings.height && (settings.width < 640 || settings.height < 480)) {
+                    showAlert('Low-resolution camera detected. Photos will be upscaled automatically for better model compatibility.', 'info');
+                }
+                
+                // Show face overlay
+                const overlayEl = document.getElementById('faceOverlay');
+                if (overlayEl) overlayEl.style.display = 'block';
+                ensureBboxOverlay();
+                // Smart sizing: adjust oval once metadata is known and on resize
+                videoElement.addEventListener('loadedmetadata', resizeOvalToVideo);
+                setTimeout(resizeOvalToVideo, 150);
+                window.addEventListener('resize', resizeOvalToVideo);
+                showAlert('Camera started! Align face within the oval guide.', 'success');
+                startBtn.disabled = true;
+                autoCaptureBtn.disabled = false; // manual override available
+                autoCaptureBtn.style.display = 'inline-block';
+                stopBtn.disabled = false;
+                // Begin detection loop
+                startFaceDetection();
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                showAlert('Camera access denied or not available. Please check permissions.', 'error');
+            }
+        }
+
+        function stopCamera() {
+            // Cancel any ongoing auto-capture batch
+            autoCaptureCancel = true;
+            if (autoCaptureTimer) { clearTimeout(autoCaptureTimer); autoCaptureTimer = null; }
+            if (autoStallTimer) { clearTimeout(autoStallTimer); autoStallTimer = null; }
+            isAutoCapturing = false;
+            autoTriggerActive = false;
+            centeredStartAt = null;
+            if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+            
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+            previewCanvas = null;
+            previewCtx = null;
+            if (faceDetectionInterval) {
+                clearInterval(faceDetectionInterval);
+                faceDetectionInterval = null;
+            }
+            videoElement.style.display = 'none';
+            placeholder.style.display = 'block';
+            const overlay = document.getElementById('faceOverlay');
+            if (overlay) overlay.style.display = 'none';
+            const bbox = document.getElementById('bboxOverlay');
+            if (bbox) bbox.style.display = 'none';
+            startBtn.disabled = false;
+            autoCaptureBtn.disabled = true;
+            stopBtn.disabled = true;
+            showAlert('Camera stopped', 'info');
+        }
+
+        // UI stabilization variables
+        let lastUiUpdateTime = 0;
+        const MIN_UI_UPDATE_INTERVAL_MS = 500; // Minimum time between UI updates
+        let pendingQuality = null;
+        let stableCount = 0;
+        const REQUIRED_STABLE_COUNT = 2; // Require 2 consecutive same-status readings
+        let lastDisplayedStatus = null;
+
+        function ensureBboxOverlay() {
+            const container = document.querySelector('.camera-container');
+            let bbox = document.getElementById('bboxOverlay');
+            if (!bbox) {
+                bbox = document.createElement('div');
+                bbox.id = 'bboxOverlay';
+                bbox.style.position = 'absolute';
+                bbox.style.border = '2px solid #2ecc71';
+                bbox.style.zIndex = '11';
+                bbox.style.pointerEvents = 'none';
+                bbox.style.display = 'none';
+                container.appendChild(bbox);
+            }
+            return bbox;
+        }
+
+        // Smart sizing: auto-adjust oval to video resolution
+        function resizeOvalToVideo() {
+            const overlayEl = document.getElementById('faceOverlay');
+            if (!overlayEl || !videoElement) return;
+            const rect = videoElement.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const targetH = Math.round(rect.height * 0.65); // 65% of frame height
+            const targetW = Math.round(targetH * 0.75);     // 3:4 height:width -> tall/narrow
+            overlayEl.style.height = targetH + 'px';
+            overlayEl.style.width = targetW + 'px';
+        }
+
+        function startFaceDetection() {
+            if (faceDetectionInterval) clearInterval(faceDetectionInterval);
+            faceDetectionInterval = setInterval(pollPreview, 500);
+        }
+
+        async function pollPreview() {
+            try {
+                // Skip preview polling while a registration is in progress
+                if (isRegistering) return;
+                if (!previewCanvas) {
+                    previewCanvas = document.createElement('canvas');
+                    previewCtx = previewCanvas.getContext('2d');
+                }
+                const W = 640, H = 480;
+                previewCanvas.width = W; previewCanvas.height = H;
+                // Draw preview directly without rotation
+                previewCtx.drawImage(videoElement, 0, 0, W, H);
+                // Crop preview to centered ROI to align with the oval overlay
+                const roiW = Math.round(W * 0.6);
+                const roiH = Math.round(H * 0.7);
+                const roiX = Math.round((W - roiW) / 2);
+                const roiY = Math.round((H - roiH) / 2);
+                const roiCanvas = document.createElement('canvas');
+                roiCanvas.width = roiW;
+                roiCanvas.height = roiH;
+                const roiCtx = roiCanvas.getContext('2d');
+                roiCtx.drawImage(previewCanvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
+                const dataUrl = roiCanvas.toDataURL('image/jpeg', 0.6);
+                const resp = await fetch('/api/enroll/preview', { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify({ image: dataUrl }),
+                    timeout: 5000
+                });
+                if (!resp.ok) {
+                    console.warn('Preview API error:', resp.status, resp.statusText);
+                    return;
+                }
+                const j = await resp.json();
+                lastFaceQuality = j;
+                qualityHistory.push(j);
+                if (qualityHistory.length > 50) qualityHistory.shift();
+                drawBbox(j);
+                updateFaceGuide(j);
+            } catch (e) { 
+                console.warn('Preview polling error:', e.message);
+                // Ignore transient preview errors but log them for debugging
+            }
+        }
+
+        function drawBbox(quality) {
+            const bboxEl = ensureBboxOverlay();
+            // Always hide the green detection box - rely on oval guide only
+            bboxEl.style.display = 'none';
+            
+            // Keep all detection logic intact for background processing
+            // The quality data is still used by updateFaceGuide() for oval feedback
+            // This ensures face detection continues working without visual green box
+        }
+
+        function isFaceCentered(quality) {
+            if (!quality || !quality.bbox) return false;
+            const rect = videoElement.getBoundingClientRect();
+            const vw = videoElement.videoWidth || 640;
+            const vh = videoElement.videoHeight || 480;
+            const [x, y, w, h] = quality.bbox;
+            const cx = x + w / 2;
+            const cy = y + h / 2;
+            const dx = Math.abs(cx - vw / 2) / (vw / 2);
+            const dy = Math.abs(cy - vh / 2) / (vh / 2);
+            const overlayRect = document.getElementById('faceOverlay')?.getBoundingClientRect();
+            const scaleY = rect.height / vh;
+            const displayedH = h * scaleY;
+            let coverage = 0;
+            if (overlayRect && overlayRect.height) {
+                coverage = displayedH / overlayRect.height; // fraction of oval height occupied by face
+            } else {
+                coverage = h / vh; // fallback to frame-relative
+            }
+            const centered = dx < 0.14 && dy < 0.16;
+            const withinSize = coverage >= 0.6 && coverage <= 0.85; // target 60%-85% of oval height
+            return centered && withinSize;
+        }
+
+        function updateFaceGuide(quality) {
+            const overlayEl = document.getElementById('faceOverlay');
+            const feedbackEl = document.getElementById('faceFeedback');
+            const distEl = document.getElementById('distanceIndicators');
+            const distText = document.getElementById('distanceText');
+            const meterEl = document.getElementById('confidenceMeter');
+            const fillEl = document.getElementById('confidenceFill');
+            const textEl = document.getElementById('confidenceText');
+            const coverageEl = document.getElementById('coverageDisplay');
+            if (!overlayEl) return;
+
+            // Compute coverage relative to oval height
+            let coverage = 0;
+            let coveragePct = 0;
+            let centered = false;
+            if (quality && quality.bbox) {
+                const rect = videoElement.getBoundingClientRect();
+                const vw = videoElement.videoWidth || 640;
+                const vh = videoElement.videoHeight || 480;
+                const [x,y,w,h] = quality.bbox;
+                const overlayRect = overlayEl.getBoundingClientRect();
+                const scaleY = rect.height / vh;
+                const displayedH = h * scaleY;
+                coverage = overlayRect && overlayRect.height ? (displayedH / overlayRect.height) : (h / vh);
+                coveragePct = Math.round(Math.min(1, Math.max(0, coverage)) * 100);
+                centered = isFaceCentered(quality);
+            }
+
+            // Update overlay classes based on positioning quality
+            overlayEl.classList.remove('face-good','face-fair','face-poor','aligned');
+            const withinSize = coverage >= 0.6 && coverage <= 0.85;
+            if (centered && withinSize && quality && quality.status !== 'poor') {
+                overlayEl.classList.add('face-good','aligned');
+            } else if ((centered || withinSize) && quality && quality.status !== 'none') {
+                overlayEl.classList.add('face-fair');
+            } else {
+                overlayEl.classList.add('face-poor');
+            }
+
+            // Distance/size guidance
+            if (distEl && distText) {
+                let msg = '';
+                if (coverage > 0 && coverage < 0.6) msg = 'Move closer';
+                else if (coverage > 0.85) msg = 'Move back';
+                distEl.style.display = msg ? 'inline-block' : 'none';
+                if (msg) distText.textContent = msg;
+            }
+
+            // Coverage display
+            if (coverageEl) {
+                coverageEl.textContent = 'Coverage: ' + coveragePct + '%';
+                coverageEl.classList.add('show');
+            }
+
+            // Confidence meter (blend quality, centering, coverage)
+            const qScore = quality && typeof quality.quality_score === 'number' ? quality.quality_score : 0;
+            const conf = Math.max(0, Math.min(100, Math.round(qScore * 0.5 + (centered ? 30 : 0) + (withinSize ? 20 : 0) + Math.round(coverage * 20))));
+            if (meterEl && fillEl && textEl) {
+                meterEl.classList.add('show');
+                fillEl.style.width = conf + '%';
+                textEl.textContent = 'Confidence: ' + conf + '%';
+            }
+
+            // Feedback text and auto-trigger
+            if (feedbackEl) {
+                if (centered && withinSize) {
+                    feedbackEl.textContent = 'Good! Hold still inside the oval';
+                    feedbackEl.className = 'face-feedback show success';
+                } else {
+                    feedbackEl.textContent = 'Align face within the oval guide';
+                    feedbackEl.className = 'face-feedback show';
+                }
+            }
+            if (!autoTriggerActive && centered && withinSize && (quality && quality.status !== 'poor')) {
+                if (!centeredStartAt) centeredStartAt = Date.now();
+                if (Date.now() - centeredStartAt >= 2000) {
+                    autoTriggerActive = true;
+                    let localCountdown = 3;
+                    const tick = () => {
+                        if (feedbackEl) {
+                            feedbackEl.textContent = `Capture starting in ${localCountdown}...`;
+                            feedbackEl.className = 'face-feedback show success';
+                        }
+                        if (localCountdown <= 1) {
+                            if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+                            startAutoCapture().catch(()=>{});
+                        }
+                        localCountdown--;
+                    };
+                    tick();
+                    countdownTimer = setInterval(tick, 1000);
+                }
+            }
+            if (!(centered && withinSize)) {
+                centeredStartAt = null;
+            }
+        }
+
+        function computeEnrollmentConfidence() {
+            if (!qualityHistory.length) return 0;
+            const recent = qualityHistory.slice(-10);
+            const avg = recent.reduce((acc, q) => acc + (q.quality_score || 0), 0) / recent.length;
+            const goodCount = recent.filter(q => q.status === 'good').length;
+            const fairCount = recent.filter(q => q.status === 'fair').length;
+            return Math.round(avg + Math.min(20, goodCount * 5) + Math.min(10, fairCount * 2));
+        }
+
+        function capturePhoto() {
+            // Remove oval alignment gating and gate on quality only in capturePhoto
+            if (!lastFaceQuality || lastFaceQuality.status === 'poor' || lastFaceQuality.status === 'none') {
+                showAlert('Face quality too low. Please center your face and move closer.', 'warning');
+                return;
+            }
+            
+            if (capturedPhotos.length >= maxPhotos) {
+                showAlert(`Maximum ${maxPhotos} photos allowed`, 'error');
+                return;
+            }
+
+            const canvas = document.createElement('canvas');
+            const srcW = videoElement.videoWidth || 0;
+            const srcH = videoElement.videoHeight || 0;
+            const MIN_W = 640;
+            const MIN_H = 480;
+            const scale = Math.max(srcW ? MIN_W / srcW : 1, srcH ? MIN_H / srcH : 1, 1);
+            const dstW = Math.round((srcW || MIN_W) * scale);
+            const dstH = Math.round((srcH || MIN_H) * scale);
+            canvas.width = dstW;
+            canvas.height = dstH;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            // Draw directly without rotation
+            ctx.drawImage(videoElement, 0, 0, dstW, dstH);
+            
+            // Crop to centered ROI matching the oval overlay
+            const roiW = Math.round(dstW * 0.6);
+            const roiH = Math.round(dstH * 0.7);
+            const roiX = Math.round((dstW - roiW) / 2);
+            const roiY = Math.round((dstH - roiH) / 2);
+            const roiCanvas = document.createElement('canvas');
+            roiCanvas.width = roiW;
+            roiCanvas.height = roiH;
+            const roiCtx = roiCanvas.getContext('2d');
+            roiCtx.imageSmoothingEnabled = true;
+            roiCtx.imageSmoothingQuality = 'high';
+            roiCtx.drawImage(canvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
+            // Use slightly higher JPEG quality in low-res mode
+            const isLowResSrc = (srcW && srcH) ? (srcW < MIN_W || srcH < MIN_H) : true;
+            const imageData = roiCanvas.toDataURL('image/jpeg', isLowResSrc ? 0.85 : 0.75);
+            capturedPhotos.push(imageData);
+            
+            updatePhotoGallery();
+            updateProgress();
+            
+            showAlert(`Photo ${capturedPhotos.length} captured!`, 'success');
+            
+            // Auto-stop camera if max photos reached
+            if (capturedPhotos.length >= maxPhotos) {
+                stopCamera();
+                showAlert('Maximum photos captured. You can now register the student.', 'info');
+            }
+        }
+
+        function updatePhotoGallery() {
+            photoGallery.innerHTML = capturedPhotos.map((photo, index) => `
+                <div class="photo-item">
+                    <img src="${photo}" alt="Photo ${index + 1}">
+                    <button class="remove-btn" onclick="removePhoto(${index})" title="Remove photo">×</button>
+                </div>
+            `).join('');
+        }
+
+        function removePhoto(index) {
+            capturedPhotos.splice(index, 1);
+            updatePhotoGallery();
+            updateProgress();
+            showAlert('Photo removed', 'info');
+        }
+
+        function updateProgress() {
+            const progress = Math.min((capturedPhotos.length / minPhotos) * 100, 100);
+            progressFill.style.width = progress + '%';
+            
+            // Update progress text based on capture mode
+            if (capturedPhotos.length === autoPhotos) {
+                progressText.textContent = `${capturedPhotos.length} photos captured (Auto-capture complete)`;
+            } else {
+                progressText.textContent = `${capturedPhotos.length} of ${minPhotos} photos captured`;
+            }
+            
+            // Validate form to update register button state
+            validateForm();
+        }
+
+        async function registerStudent(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('studentName').value.trim();
+            const studentId = document.getElementById('studentId').value.trim();
+            const hiddenClassId = document.getElementById('hiddenClassId') ? document.getElementById('hiddenClassId').value : '';
+            const classId = hiddenClassId || document.getElementById('classSelect').value;
+            
+            if (!validateForm()) {
+                showAlert('Please fill in all required fields', 'error');
+                return;
+            }
+
+            // Pause preview polling and any auto-capture timers to ensure the
+            // registration request runs without competing background requests.
+            isRegistering = true;
+            if (faceDetectionInterval) {
+                clearInterval(faceDetectionInterval);
+                faceDetectionInterval = null;
+            }
+            autoCaptureCancel = true;
+            if (autoCaptureTimer) { clearTimeout(autoCaptureTimer); autoCaptureTimer = null; }
+            if (autoStallTimer) { clearTimeout(autoStallTimer); autoStallTimer = null; }
+            isAutoCapturing = false;
+
+            registerBtn.disabled = true;
+            registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering... <div class="loading"></div>';
+            
+            try {
+                // Show processing progress
+                showAlert('Processing your photos, this may take a moment...', 'info');
+
+                // To avoid oversized requests, send at most 6 images;
+                // backend also reads saved photos uploaded during auto-capture.
+                const maxSend = 6;
+                const sendImages = capturedPhotos.slice(0, maxSend);
+                const params = new URLSearchParams(window.location.search);
+                const uid = params.get('unknown_id');
+                const useEnrollFromUnknown = !!uid;
+                const endpoint = useEnrollFromUnknown ? '/api/enroll_from_unknown' : '/api/register_student';
+                const payload = useEnrollFromUnknown ? {
+                    name: name,
+                    student_id: studentId,
+                    class_id: parseInt(classId),
+                    temp_id: uid
+                } : {
+                    name: name,
+                    student_id: studentId,
+                    class_id: parseInt(classId),
+                    images: sendImages,
+                    use_saved_photos: true
+                };
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const contentType = response.headers.get('content-type') || '';
+                let result;
+                if (contentType.includes('application/json')) {
+                    result = await response.json();
+                } else {
+                    const text = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${text.substring(0, 200)}`);
+                }
+
+                if (response.ok && result && result.success) {
+                    showAlert('Student registered successfully!', 'success');
+
+                    // Reset form
+                    document.getElementById('registrationForm').reset();
+                    capturedPhotos = [];
+                    updatePhotoGallery();
+                    updateProgress();
+
+                    // Clear validation states
+                    document.getElementById('studentName').classList.remove('valid', 'invalid');
+                    document.getElementById('studentId').classList.remove('valid', 'invalid');
+                    document.getElementById('classSelect').classList.remove('valid', 'invalid');
+                    document.getElementById('nameValidation').className = 'validation-message';
+                    document.getElementById('idValidation').className = 'validation-message';
+                    document.getElementById('classValidation').className = 'validation-message';
+
+                    // Redirect after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = '/class-management';
+                    }, 2000);
+                } else {
+                    const msg = (result && result.error) ? result.error : `Registration failed (HTTP ${response.status}).`;
+                    showAlert(msg, 'error');
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                showAlert(`Network or server error: ${error.message}`, 'error');
+            } finally {
+                registerBtn.disabled = false;
+                registerBtn.innerHTML = '<i class="fas fa-user-check"></i> Register Student';
+                // Resume preview polling if camera is still active
+                isRegistering = false;
+                if (currentStream) {
+                    startFaceDetection();
+                }
+            }
+        }
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            const alertClass = type === 'error' ? 'alert-error' : 
+                              type === 'success' ? 'alert-success' : 'alert-info';
+            
+            container.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+            
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+
+        // Initialize validation
+        validateForm();
+
+        async function waitForVideoReady() {
+            if (!videoElement) return;
+            if (videoElement.readyState >= 2 && videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+                return;
+            }
+            return new Promise(resolve => {
+                const onReady = () => {
+                    if (videoElement.readyState >= 2 && videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+                        videoElement.removeEventListener('loadeddata', onReady);
+                        resolve();
+                    }
+                };
+                videoElement.addEventListener('loadeddata', onReady);
+            });
+        }
+    </script>
+    <script src="{{ url_for('static', filename='theme-toggle.js') }}"></script>
+</div>
+</div>
+</body>
+</html>

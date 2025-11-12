@@ -1,0 +1,23 @@
+# Core Requirements (Essential for basic functionality)
+Flask==2.3.3
+opencv-python==4.8.1.78
+numpy==1.24.3
+Pillow==10.0.1
+scikit-learn==1.3.0
+scipy==1.11.3
+reportlab==4.0.4
+
+# Optional Requirements (Enhanced features - may require additional setup)
+# Uncomment the following lines if you want enhanced face recognition:
+face-recognition==1.3.0
+dlib==19.24.2
+cmake==3.27.7
+
+# FaceNet Requirements (for new face recognition system)
+tensorflow==2.13.0
+keras==2.13.1
+h5py==3.9.0
+
+# Note: dlib and face-recognition require CMake and Visual Studio Build Tools on Windows
+# TensorFlow may require additional setup depending on your system
+# The system works without these dependencies using OpenCV-based face detection

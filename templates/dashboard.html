@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - InSight</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dark-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='wallpaper-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-animations.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='chatbot.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Dashboard Specific Styles - Enhanced for Perfect Alignment */
+        .dashboard-container {
+            min-height: 100vh;
+            /* Use background-color so the body wallpaper image remains visible */
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .dashboard-header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 30px;
+            box-shadow: 0 2px 10px var(--shadow-color);
+        }
+
+        .dashboard-content {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Welcome Section - Centered */
+        .welcome-section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            text-align: center;
+            animation: slideUpFade 0.8s ease-out 0.2s both;
+        }
+
+        .welcome-title {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            font-weight: 700;
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
+
+        .welcome-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            animation: fadeInUp 0.8s ease-out 0.6s both;
+        }
+
+        /* Stats Grid - Perfect Alignment */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease-out 0.8s both;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: scaleIn 0.6s ease-out both;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-blue), var(--accent-violet));
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px var(--shadow-color);
+        }
+
+        .stat-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: bounceIn 0.6s ease-out both;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--accent-teal);
+            margin-bottom: 0.5rem;
+            line-height: 1;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        /* Main Dashboard Grid - Centered Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+            align-items: start;
+        }
+
+        /* Camera Section - Centered */
+        .camera-section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            height: fit-content;
+        }
+
+        .camera-section h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 400px;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .camera-feed video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        /* Status Indicators - Centered */
+        .status-indicators {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Quick Actions - Centered Grid */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .action-btn {
+            padding: 16px 20px;
+            color: white !important;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-align: center;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.25);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
+            color: white !important;
+            text-decoration: none !important;
+        }
+
+        /* Specific color coding that fits each action */
+        .action-btn.start {
+            background: linear-gradient(135deg, var(--accent-success) 0%, #10B981 100%);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+        }
+        .action-btn.start:hover {
+            box-shadow: 0 12px 32px rgba(16, 185, 129, 0.5);
+        }
+
+        .action-btn.register {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-violet) 100%);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+        }
+        .action-btn.register:hover {
+            box-shadow: 0 12px 32px rgba(59, 130, 246, 0.5);
+        }
+
+        .action-btn.analytics {
+            background: linear-gradient(135deg, var(--accent-teal) 0%, var(--accent-blue) 100%);
+            box-shadow: 0 8px 24px rgba(8, 145, 178, 0.35);
+        }
+        .action-btn.analytics:hover {
+            box-shadow: 0 12px 32px rgba(8, 145, 178, 0.5);
+        }
+
+        /* Attendance Counters - Right Sidebar */
+        .attendance-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .attendance-counter {
+            text-align: center;
+            padding: 25px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .attendance-counter::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-blue));
+        }
+
+        .attendance-counter:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px var(--shadow-color);
+        }
+
+        .counter-number {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--accent-teal);
+            margin-bottom: 0.5rem;
+            line-height: 1;
+        }
+
+        .counter-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        /* Recent Activity Section */
+        .recent-activity {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            grid-column: 1 / -1;
+        }
+
+        .recent-activity h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .activity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .activity-item:hover {
+            background: var(--bg-primary);
+            transform: translateX(5px);
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .activity-time {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+            
+            .attendance-sidebar {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 15px;
+            }
+            
+            .attendance-counter {
+                min-width: 200px;
+                flex-shrink: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-content {
+                padding: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .camera-feed {
+                height: 300px;
+            }
+            
+            .status-indicators {
+                justify-content: center;
+            }
+            
+            .attendance-sidebar {
+                flex-direction: column;
+            }
+            
+            .attendance-counter {
+                min-width: auto;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dashboard-content {
+                padding: 15px;
+            }
+            
+            .welcome-section,
+            .camera-section,
+            .recent-activity {
+                padding: 20px;
+            }
+            
+            .stat-card,
+            .attendance-counter {
+                padding: 20px;
+            }
+        }
+
+        /* Animation Keyframes */
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+            70% {
+                transform: scale(0.9);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+
+
+        @keyframes fadeInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .user-menu {
+            position: relative;
+        }
+
+        .user-dropdown {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .user-dropdown:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="dashboard-container">
+{% set active_page = 'dashboard' %}
+{% include 'navbar.html' %}
+    <div class="viewport-16-9">
+      <div class="viewport-content">
+    <div class="dashboard-content">
+        <div class="welcome-section">
+            <h1 class="welcome-title">Welcome to Your Dashboard</h1>
+            <p class="welcome-subtitle">Manage your classes and track attendance efficiently</p>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-number" id="totalStudents">-</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🏫</div>
+                <div class="stat-number" id="totalClasses">-</div>
+                <div class="stat-label">Active Classes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-number" id="todayAttendance">-</div>
+                <div class="stat-label">Today's Attendance</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-number" id="attendanceRate">-</div>
+                <div class="stat-label">Attendance Rate</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="camera-section">
+                <h3>📸 Live Camera Feed</h3>
+                <div class="camera-feed" id="cameraFeed">
+                    <i class="fas fa-camera" style="font-size: 3rem; color: var(--text-secondary);"></i>
+                    <p style="margin-top: 15px;">Camera feed will appear here during attendance sessions</p>
+                </div>
+                <div class="status-indicators">
+                    <div class="status-item">
+                        <div class="status-dot"></div>
+                        <span>System Ready</span>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-dot" style="background: var(--accent-warning);"></div>
+                        <span>Camera Standby</span>
+                    </div>
+                </div>
+                <div class="quick-actions">
+                    <a href="/dashboard/attendance" class="action-btn start">
+                        <i class="fas fa-play"></i>
+                        Start Attendance Session
+                    </a>
+                    <a href="/register" class="action-btn register">
+                        <i class="fas fa-user-plus"></i>
+                        Register New Student
+                    </a>
+                    <a href="/analytics" class="action-btn analytics">
+                        <i class="fas fa-chart-bar"></i>
+                        View Analytics
+                    </a>
+                </div>
+            </div>
+
+            <div class="attendance-sidebar">
+                <div class="attendance-counter">
+                    <div class="counter-number" id="presentToday">0</div>
+                    <div class="counter-label">Present Today</div>
+                </div>
+                <div class="attendance-counter">
+                    <div class="counter-number" id="absentToday">0</div>
+                    <div class="counter-label">Absent Today</div>
+                </div>
+                <div class="attendance-counter">
+                    <div class="counter-number" id="lateToday">0</div>
+                    <div class="counter-label">Late Today</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="recent-activity">
+            <h3>Recent Activity</h3>
+            <div class="activity-list" id="recentActivity">
+                <div class="activity-item">
+                    <div class="activity-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">New student registered</div>
+                        <div class="activity-time">2 hours ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">Attendance session completed</div>
+                        <div class="activity-time">4 hours ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">New class created</div>
+                        <div class="activity-time">1 day ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">Weekly report generated</div>
+                        <div class="activity-time">2 days ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Include Chatbot -->
+    {% include 'chatbot.html' %}
+
+    <script>
+        // Load dashboard data
+        async function loadDashboardData() {
+            
+            try {
+                // Load classes
+                const classesResponse = await fetch('/api/classes');
+                if (!classesResponse.ok) {
+                    throw new Error(`Failed to fetch classes: ${classesResponse.status}`);
+                }
+                const classes = await classesResponse.json();
+                
+                // Load students
+                const studentsResponse = await fetch('/api/students');
+                if (!studentsResponse.ok) {
+                    throw new Error(`Failed to fetch students: ${studentsResponse.status}`);
+                }
+                const students = await studentsResponse.json();
+                
+                // Load today's analytics
+                const today = new Date().toISOString().split('T')[0];
+                const analyticsResponse = await fetch(`/api/analytics/daily?date=${today}`);
+                if (!analyticsResponse.ok) {
+                    throw new Error(`Failed to fetch analytics: ${analyticsResponse.status}`);
+                }
+                const analytics = await analyticsResponse.json();
+                
+                // Update stats
+                document.getElementById('totalStudents').textContent = students.length;
+                document.getElementById('totalClasses').textContent = classes.length;
+                document.getElementById('todayAttendance').textContent = analytics.total_present || 0;
+                document.getElementById('attendanceRate').textContent = (analytics.attendance_rate || 0) + '%';
+                
+                // Update attendance counters
+                document.getElementById('presentToday').textContent = analytics.total_present || 0;
+                document.getElementById('absentToday').textContent = analytics.total_absent || 0;
+                document.getElementById('lateToday').textContent = analytics.total_late || 0;
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                // Set default values if loading fails
+                document.getElementById('totalStudents').textContent = '0';
+                document.getElementById('totalClasses').textContent = '0';
+                document.getElementById('todayAttendance').textContent = '0';
+                document.getElementById('attendanceRate').textContent = '0%';
+                document.getElementById('presentToday').textContent = '0';
+                document.getElementById('absentToday').textContent = '0';
+                document.getElementById('lateToday').textContent = '0';
+            }
+        }
+        
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = '/logout';
+            }
+        }
+        
+        // Load data when page loads
+        window.addEventListener('load', loadDashboardData);
+    </script>
+    <script src="{{ url_for('static', filename='theme-toggle.js') }}"></script>
+    <script>
+        // Keyboard shortcuts: g to go to Classes, a to Analytics, r to Register
+        document.addEventListener('keydown', (e) => {
+            const isInput = ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
+            if (isInput) return; // avoid interfering with typing
+            const guest = {{ 'true' if session.get('guest') else 'false' }};
+            const prefix = guest ? '/guest' : '';
+            if (e.key.toLowerCase() === 'g') window.location.href = `${prefix}/classes`;
+            if (e.key.toLowerCase() === 'a') window.location.href = `${prefix}/analytics`;
+            if (e.key.toLowerCase() === 'r') window.location.href = `${prefix}/register`;
+        });
+
+        // Small help tip shown once
+        (function helpTip(){
+            const key = 'insight_dashboard_help_tip_shown';
+            if (localStorage.getItem(key)) return;
+            const tip = document.createElement('div');
+            tip.style.position = 'fixed';
+            tip.style.bottom = '20px';
+            tip.style.right = '20px';
+            tip.style.padding = '12px 16px';
+            tip.style.borderRadius = '10px';
+            tip.style.background = 'rgba(59,130,246,0.15)';
+            tip.style.color = 'var(--text-primary)';
+            tip.style.border = '1px solid var(--border-color)';
+            tip.style.boxShadow = '0 8px 20px var(--shadow-color)';
+            tip.style.zIndex = '9999';
+            tip.textContent = 'Pro tip: Press G for Classes, A for Analytics, R to Register.';
+            const close = document.createElement('button');
+            close.textContent = '×';
+            close.style.marginLeft = '10px';
+            close.style.border = 'none';
+            close.style.background = 'transparent';
+            close.style.color = 'var(--text-secondary)';
+            close.style.cursor = 'pointer';
+            close.onclick = () => { tip.remove(); localStorage.setItem(key, '1'); };
+            tip.appendChild(close);
+            document.body.appendChild(tip);
+            setTimeout(() => { if (document.body.contains(tip)) tip.remove(); }, 10000);
+        })();
+    </script>
+      </div>
+    </div>
+</body>
+</html>

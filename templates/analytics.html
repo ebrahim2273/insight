@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - InSight</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dark-theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='wallpaper-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-animations.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='chatbot.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Analytics page specific styles */
+        .analytics-container {
+            min-height: 100vh;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .analytics-header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: var(--spacing-xl);
+            text-align: center;
+        }
+
+        .analytics-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .analytics-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .analytics-content {
+            padding: var(--spacing-xl);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .analytics-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+            gap: var(--spacing-md);
+        }
+
+        .date-filters {
+            display: flex;
+            gap: var(--spacing-md);
+            align-items: center;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: var(--spacing-xs);
+            justify-content: center;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: var(--spacing-xl);
+            margin-bottom: var(--spacing-xl);
+            align-items: start;
+        }
+
+        .chart-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-lg);
+            box-shadow: 0 4px 20px var(--shadow-color);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-title {
+            color: var(--text-primary);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: var(--spacing-md);
+            text-align: center;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            .analytics-content {
+                padding: var(--spacing-md);
+            }
+            
+            .analytics-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .date-filters {
+                flex-direction: column;
+            }
+            
+            .charts-grid {
+                grid-template-columns: 1fr;
+                gap: var(--spacing-md);
+            }
+        }
+            animation: fadeInLeft 0.6s ease-out 0.2s both;
+        }
+
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-xl);
+            margin-bottom: var(--spacing-xl);
+            box-shadow: 0 4px 20px var(--shadow-color);
+            text-align: center;
+        }
+
+        .page-title {
+            font-size: 28px;
+            margin-bottom: var(--spacing-xs);
+            color: var(--text-primary);
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        .filters {
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+            box-shadow: 0 4px 20px var(--shadow-color);
+        }
+
+        .filter-row {
+            display: flex;
+            gap: var(--spacing-md);
+            align-items: end;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: var(--spacing-xs);
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: var(--spacing-sm);
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            font-size: 14px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px var(--focus-ring-color);
+        }
+
+        .filter-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: var(--spacing-sm) var(--spacing-lg);
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-lg);
+            box-shadow: 0 4px 20px var(--shadow-color);
+            text-align: center;
+            transition: transform 0.3s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: var(--spacing-xs);
+            color: var(--accent-teal);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .chart-title {
+            font-size: 18px;
+            margin-bottom: 1rem;
+            color: #333;
+            text-align: center;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .class-stats {
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: var(--spacing-lg);
+            box-shadow: 0 4px 20px var(--shadow-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .class-stats-title {
+            font-size: 20px;
+            margin-bottom: var(--spacing-md);
+            color: var(--text-primary);
+            text-align: center;
+        }
+
+        .class-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-md);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            margin-bottom: var(--spacing-xs);
+            background: var(--bg-primary);
+        }
+
+        .class-name {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .class-stats-numbers {
+            display: flex;
+            gap: var(--spacing-md);
+            align-items: center;
+        }
+
+        .attendance-percentage {
+            font-weight: 600;
+            padding: var(--spacing-xs) var(--spacing-sm);
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .percentage-high {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .percentage-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .percentage-low {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .navbar-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+            
+            .filter-row {
+                flex-direction: column;
+            }
+            
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <script>
+      // Chart color helper reading CSS variables
+      function cssVar(name, fallback) {
+        const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return v || fallback;
+      }
+      const CHART_COLORS = {
+        primary: cssVar('--chart-primary', '#ff4444'),
+        secondary: cssVar('--chart-secondary', 'rgba(255, 107, 107, 0.15)'),
+        danger: cssVar('--chart-danger', '#ff0000'),
+        grid: cssVar('--chart-grid', '#4a0000'),
+        tooltipBg: cssVar('--tooltip-bg', '#8B0000')
+      };
+    </script>
+</head>
+<body>
+{% set active_page = 'analytics' %}
+{% include 'navbar.html' %}
+    <div class="viewport-16-9">
+      <div class="viewport-content">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">📊 Attendance Analytics</h1>
+            <p class="page-subtitle">Analyze attendance patterns and generate insights</p>
+        </div>
+
+        <div class="filters">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="dateFilter">Date</label>
+                    <input type="date" id="dateFilter" name="dateFilter">
+                </div>
+                <div class="filter-group">
+                    <label for="classFilter">Class</label>
+                    <select id="classFilter" name="classFilter">
+                        <option value="">All Classes</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="periodFilter">Period</label>
+                    <select id="periodFilter" name="periodFilter">
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button class="filter-btn" onclick="updateAnalytics()">Update</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-overview" id="statsOverview">
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-number" id="totalStudentsAnalytics">-</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-number" id="totalPresent">-</div>
+                <div class="stat-label">Present Today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">❌</div>
+                <div class="stat-number" id="totalAbsent">-</div>
+                <div class="stat-label">Absent Today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-number" id="attendanceRateAnalytics">-</div>
+                <div class="stat-label">Attendance Rate</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3 class="chart-title">Daily Attendance Trend</h3>
+                <div class="chart-container">
+                    <canvas id="dailyTrendChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">Hourly Attendance Pattern</h3>
+                <div class="chart-container">
+                    <canvas id="hourlyPatternChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">Class-wise Attendance</h3>
+                <div class="chart-container">
+                    <canvas id="classAttendanceChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">Weekly Overview</h3>
+                <div class="chart-container">
+                    <canvas id="weeklyOverviewChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="class-stats">
+            <h3 class="class-stats-title">Class Performance</h3>
+            <div id="classPerformance">
+                <div class="loading">Loading class performance data...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let charts = {};
+        
+        // Initialize page
+        window.addEventListener('load', function() {
+            // Set today's date as default
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateFilter').value = today;
+            
+            // Load classes for filter
+            loadClasses();
+            
+            // Load initial analytics
+            updateAnalytics();
+        });
+        
+        async function loadClasses() {
+            try {
+                const response = await fetch('/api/classes');
+                const classes = await response.json();
+                
+                const classFilter = document.getElementById('classFilter');
+                classFilter.innerHTML = '<option value="">All Classes</option>';
+                
+                classes.forEach(cls => {
+                    const option = document.createElement('option');
+                    option.value = cls.id;
+                    option.textContent = cls.class_name;
+                    classFilter.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading classes:', error);
+            }
+        }
+        
+        async function updateAnalytics() {
+            const date = document.getElementById('dateFilter').value;
+            const classId = document.getElementById('classFilter').value;
+            const period = document.getElementById('periodFilter').value;
+            
+            try {
+                // Load daily analytics
+                const params = new URLSearchParams({ date });
+                if (classId) params.append('class_id', classId);
+                
+                const response = await fetch(`/api/analytics/daily?${params}`);
+                const data = await response.json();
+                
+                // Update stats
+                updateStats(data);
+                
+                // Update charts
+                updateCharts(data);
+                
+                // Update class performance
+                updateClassPerformance(data.class_stats);
+                
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+        
+        function updateStats(data) {
+            document.getElementById('totalStudentsAnalytics').textContent = data.total_students;
+            document.getElementById('totalPresent').textContent = data.total_present;
+            document.getElementById('totalAbsent').textContent = data.total_absent;
+            document.getElementById('attendanceRateAnalytics').textContent = data.attendance_rate + '%';
+        }
+        
+        function updateCharts(data) {
+            // Daily trend chart (last 7 days present counts)
+            updateDailyTrendChart();
+            
+            // Hourly pattern chart for selected date
+            updateHourlyPatternChart(data.hourly_pattern);
+            
+            // Class attendance chart
+            updateClassAttendanceChart(data.class_stats);
+            
+            // Weekly overview chart (stacked present vs absent)
+            updateWeeklyOverviewChart();
+        }
+        
+        async function updateDailyTrendChart() {
+            
+            try {
+                const classId = document.getElementById('classFilter').value;
+                const params = new URLSearchParams();
+                if (classId) params.append('class_id', classId);
+                const response = await fetch(`/api/analytics/weekly?${params}`);
+                const weeklyData = await response.json();
+                
+                const ctx = document.getElementById('dailyTrendChart').getContext('2d');
+                
+                if (charts.dailyTrend) {
+                    charts.dailyTrend.destroy();
+                }
+                
+                charts.dailyTrend = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: weeklyData.map(d => new Date(d.date).toLocaleDateString()),
+                        datasets: [{
+                            label: 'Present Students',
+                            data: weeklyData.map(d => d.present),
+                            borderColor: CHART_COLORS.primary,
+                            backgroundColor: CHART_COLORS.secondary,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: CHART_COLORS.grid }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error updating daily trend chart:', error);
+            }
+        }
+        
+        function updateHourlyPatternChart(hourlyData) {
+            const ctx = document.getElementById('hourlyPatternChart').getContext('2d');
+            
+            if (charts.hourlyPattern) {
+                charts.hourlyPattern.destroy();
+            }
+            
+            charts.hourlyPattern = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: hourlyData.map(d => d.hour),
+                    datasets: [{
+                        label: 'Attendance Count',
+                        data: hourlyData.map(d => d.count),
+                        backgroundColor: CHART_COLORS.secondary,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateClassAttendanceChart(classStats) {
+            const ctx = document.getElementById('classAttendanceChart').getContext('2d');
+            
+            if (charts.classAttendance) {
+                charts.classAttendance.destroy();
+            }
+            
+            charts.classAttendance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: classStats.map(c => c.class_name),
+                    datasets: [{
+                        data: classStats.map(c => c.present),
+                        backgroundColor: [
+                            CHART_COLORS.primary,
+                            CHART_COLORS.secondary,
+                            CHART_COLORS.primary,
+                            CHART_COLORS.secondary,
+                            CHART_COLORS.primary,
+                            CHART_COLORS.secondary
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function updateWeeklyOverviewChart() {
+            const ctx = document.getElementById('weeklyOverviewChart').getContext('2d');
+            
+            if (charts.weeklyOverview) {
+                charts.weeklyOverview.destroy();
+            }
+            
+
+            try {
+                const classId = document.getElementById('classFilter').value;
+                const params = new URLSearchParams();
+                if (classId) params.append('class_id', classId);
+                const response = await fetch(`/api/analytics/weekly?${params}`);
+                const weeklyData = await response.json();
+
+                const weekLabels = weeklyData.map(d => {
+                    const dt = new Date(d.date);
+                    return dt.toLocaleDateString(undefined, { weekday: 'short' });
+                });
+                const presentData = weeklyData.map(d => d.present);
+                const absentData = weeklyData.map(d => d.absent);
+            
+            charts.weeklyOverview = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: weekLabels,
+                    datasets: [
+                        {
+                            label: 'Present',
+                            data: presentData,
+                            backgroundColor: CHART_COLORS.primary
+                        },
+                        {
+                            label: 'Absent',
+                            data: absentData,
+                            backgroundColor: CHART_COLORS.danger
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grid: { color: CHART_COLORS.grid }
+                        }
+                    }
+                }
+            });
+            } catch (error) {
+                console.error('Error updating weekly overview chart:', error);
+            }
+        }
+        
+        function updateClassPerformance(classStats) {
+            const container = document.getElementById('classPerformance');
+            
+            if (classStats.length === 0) {
+                container.innerHTML = '<div class="loading">No class data available</div>';
+                return;
+            }
+            
+            container.innerHTML = classStats.map(cls => {
+                let percentageClass = 'percentage-low';
+                if (cls.percentage >= 80) percentageClass = 'percentage-high';
+                else if (cls.percentage >= 60) percentageClass = 'percentage-medium';
+                
+                return `
+                    <div class="class-item">
+                        <div class="class-name">${cls.class_name}</div>
+                        <div class="class-stats-numbers">
+                            <span>${cls.present}/${cls.total}</span>
+                            <span class="attendance-percentage ${percentageClass}">
+                                ${cls.percentage}%
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+    
+    <!-- Include Chatbot -->
+    {% include 'chatbot.html' %}
+    <script src="{{ url_for('static', filename='theme-toggle.js') }}"></script>
+      </div>
+    </div>
+</body>
+</html>

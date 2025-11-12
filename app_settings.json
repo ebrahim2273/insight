@@ -1,0 +1,6 @@
+{
+  "dnn_confidence": 0.6,
+  "min_box_size": 60,
+  "min_rel_area": 0.003,
+  "mediapipe_confidence": 0.65
+}

@@ -1,0 +1,39 @@
+<!-- Chatbot Component Template -->
+<!-- Include this in any page where you want the chatbot -->
+
+<!-- Chatbot CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='chatbot.css') }}">
+
+<!-- Chatbot will be injected here by JavaScript -->
+<div id="chatbot-root"></div>
+
+<!-- Chatbot JavaScript -->
+<script src="{{ url_for('static', filename='chatbot.js') }}"></script>
+
+<style>
+/* Additional chatbot integration styles */
+.chatbot-container {
+    z-index: 9999;
+}
+
+/* Ensure chatbot doesn't interfere with existing content */
+body.chatbot-open {
+    overflow: hidden;
+}
+
+/* Mobile responsiveness for chatbot */
+@media (max-width: 768px) {
+    .chatbot-window {
+        width: 100vw !important;
+        height: 100vh !important;
+        top: 0 !important;
+        right: 0 !important;
+        border-radius: 0 !important;
+    }
+    
+    .chatbot-toggle {
+        bottom: 20px !important;
+        right: 20px !important;
+    }
+}
+</style>

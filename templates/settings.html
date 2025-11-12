@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings - InSight</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='global-layout.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dark-theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='wallpaper-theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='global-animations.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    .settings-container { min-height: 100vh; background: var(--bg-primary); color: var(--text-primary); }
+    .page-header { background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); padding: 20px 30px; box-shadow: 0 2px 10px var(--shadow-color); }
+    .content { padding: 30px; max-width: 1000px; margin: 0 auto; }
+    .card { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px var(--shadow-color); margin-bottom: 24px; }
+    .card h3 { margin-top: 0; color: var(--text-primary); }
+    .row { display: grid; grid-template-columns: 160px 1fr 80px; gap: 16px; align-items: center; }
+    .row label { color: var(--text-secondary); }
+    input[type=range] { width: 100%; }
+    .value { font-weight: 700; color: var(--accent-teal); text-align: right; }
+    .status { margin-top: 6px; font-size: 0.95em; }
+    .status.success { color: var(--accent-teal); }
+    .status.error { color: var(--accent-red); }
+    .section-desc { color: var(--text-secondary); margin-top: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+  </style>
+</head>
+<body class="dark-theme">
+  {% include 'navbar.html' %}
+  <div class="settings-container">
+    <div class="page-header">
+      <h2 style="margin:0;">Settings</h2>
+      <p class="section-desc">Tune detection parameters to balance accuracy and performance.</p>
+    </div>
+    <div class="content">
+      <div class="grid">
+        <div class="card">
+          <h3>Detection Confidence</h3>
+          <p class="section-desc">Higher values reduce false positives; lower values help detect difficult faces.</p>
+          <div class="row">
+            <label for="thr">Threshold</label>
+            <input id="thr" type="range" min="0.50" max="0.99" step="0.01" />
+            <span id="thrVal" class="value"></span>
+          </div>
+          <div class="status" id="status-thr"></div>
+        </div>
+
+        <div class="card">
+          <h3>Minimum Face Size</h3>
+          <p class="section-desc">Reject boxes smaller than a threshold (in pixels).</p>
+          <div class="row">
+            <label for="minBox">Pixels</label>
+            <input id="minBox" type="range" min="16" max="256" step="1" />
+            <span id="minBoxVal" class="value"></span>
+          </div>
+          <div class="status" id="status-minBox"></div>
+        </div>
+
+        <div class="card">
+          <h3>Minimum Relative Area</h3>
+          <p class="section-desc">Reject boxes whose area is too small relative to the frame.</p>
+          <div class="row">
+            <label for="minArea">Fraction</label>
+            <input id="minArea" type="range" min="0.001" max="0.050" step="0.001" />
+            <span id="minAreaVal" class="value"></span>
+          </div>
+          <div class="status" id="status-minArea"></div>
+        </div>
+
+        <div class="card">
+          <h3>MediaPipe Confidence</h3>
+          <p class="section-desc">Adjust confidence for MediaPipe detector if available.</p>
+          <div class="row">
+            <label for="mpConf">Threshold</label>
+            <input id="mpConf" type="range" min="0.50" max="0.95" step="0.01" />
+            <span id="mpConfVal" class="value"></span>
+          </div>
+          <div class="status" id="status-mpConf"></div>
+        </div>
+
+        <div class="card">
+          <h3>Recognition Thresholds (128-D)</h3>
+          <p class="section-desc">Tune acceptance criteria for 128-D encodings (default: dist=1.35, cos=0.40).</p>
+          <div class="row">
+            <label for="recDist128">Distance</label>
+            <input id="recDist128" type="range" min="0.50" max="2.50" step="0.01" />
+            <span id="recDist128Val" class="value"></span>
+          </div>
+          <div class="row">
+            <label for="recCos128">Cosine</label>
+            <input id="recCos128" type="range" min="0.00" max="1.00" step="0.01" />
+            <span id="recCos128Val" class="value"></span>
+          </div>
+          <div class="row">
+            <label for="amb128">Ambiguity Margin</label>
+            <input id="amb128" type="range" min="0.00" max="0.50" step="0.01" />
+            <span id="amb128Val" class="value"></span>
+          </div>
+          <div class="row">
+            <label for="ratio128">Top-2 Ratio</label>
+            <input id="ratio128" type="range" min="1.00" max="2.00" step="0.01" />
+            <span id="ratio128Val" class="value"></span>
+          </div>
+          <div class="row">
+            <label for="border128">Borderline Margin</label>
+            <input id="border128" type="range" min="0.00" max="0.50" step="0.01" />
+            <span id="border128Val" class="value"></span>
+          </div>
+          <div class="status" id="status-rec128"></div>
+        </div>
+
+        <div class="card">
+          <h3>Voting Parameters</h3>
+          <p class="section-desc">Control how many frames are required to mark attendance.</p>
+          <div class="row">
+            <label for="voteReq">Required Votes</label>
+            <input id="voteReq" type="range" min="3" max="15" step="1" />
+            <span id="voteReqVal" class="value"></span>
+          </div>
+          <div class="row">
+            <label for="voteWin">Window Size</label>
+            <input id="voteWin" type="range" min="3" max="15" step="1" />
+            <span id="voteWinVal" class="value"></span>
+          </div>
+          <div class="row">
+            <label for="voteGap">Gap Seconds</label>
+            <input id="voteGap" type="range" min="0.20" max="10.00" step="0.10" />
+            <span id="voteGapVal" class="value"></span>
+          </div>
+          <div class="status" id="status-vote"></div>
+        </div>
+
+        <div class="card" style="border-color: var(--accent-red);">
+          <h3>Danger Zone</h3>
+          <p class="section-desc">Permanently delete all students, classes, and attendance. This cannot be undone.</p>
+          <div class="row" style="grid-template-columns: 180px 1fr 120px;">
+            <label for="delConfirm">Confirm Text</label>
+            <input id="delConfirm" type="text" placeholder="Type DELETE FOREVER" />
+            <span></span>
+          </div>
+          <div class="row" style="grid-template-columns: 180px 1fr 120px;">
+            <label for="purgeFiles">Also purge face/photos/files</label>
+            <input id="purgeFiles" type="checkbox" checked />
+            <span></span>
+          </div>
+          <div style="display:flex; gap:12px; align-items:center; margin-top:8px;">
+            <button id="deleteAllBtn" style="background: var(--accent-red); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer;">Delete All Data</button>
+            <div class="status" id="status-delete"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='theme-toggle.js') }}"></script>
+  <script>
+    const tm = new ThemeManager();
+    const toast = new ToastManager();
+
+    const $ = (id) => document.getElementById(id);
+    const fmt2 = (v) => Number(v).toFixed(2);
+
+    const thr = $('thr'), thrVal = $('thrVal');
+    const minBox = $('minBox'), minBoxVal = $('minBoxVal');
+    const minArea = $('minArea'), minAreaVal = $('minAreaVal');
+    const mpConf = $('mpConf'), mpConfVal = $('mpConfVal');
+    const recDist128 = $('recDist128'), recDist128Val = $('recDist128Val');
+    const recCos128 = $('recCos128'), recCos128Val = $('recCos128Val');
+    const amb128 = $('amb128'), amb128Val = $('amb128Val');
+    const ratio128 = $('ratio128'), ratio128Val = $('ratio128Val');
+    const border128 = $('border128'), border128Val = $('border128Val');
+    const voteReq = $('voteReq'), voteReqVal = $('voteReqVal');
+    const voteWin = $('voteWin'), voteWinVal = $('voteWinVal');
+    const voteGap = $('voteGap'), voteGapVal = $('voteGapVal');
+    const delConfirm = $('delConfirm');
+    const purgeFiles = $('purgeFiles');
+    const deleteAllBtn = $('deleteAllBtn');
+
+    function setStatus(id, msg, ok=true) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'status ' + (ok ? 'success' : 'error');
+    }
+
+    async function loadCurrent() {
+      try {
+        const r = await fetch('/api/settings/get');
+        const j = await r.json();
+
+        const cThr = (j.dnn_confidence != null) ? j.dnn_confidence : j.effective_dnn_confidence;
+        const vThr = Math.min(0.99, Math.max(0.50, Number(cThr || {{ current_conf|default(0.88) }})));
+        thr.value = vThr; thrVal.textContent = fmt2(vThr); setStatus('status-thr', 'Loaded: ' + fmt2(vThr));
+
+        const cBox = (j.min_box_size != null) ? j.min_box_size : j.effective_min_box_size;
+        const vBox = Math.min(256, Math.max(16, Number(cBox || 32)));
+        minBox.value = vBox; minBoxVal.textContent = vBox; setStatus('status-minBox', 'Loaded: ' + vBox);
+
+        const cArea = (j.min_rel_area != null) ? j.min_rel_area : j.effective_min_rel_area;
+        const vArea = Math.min(0.050, Math.max(0.001, Number(cArea || 0.003)));
+        minArea.value = vArea; minAreaVal.textContent = fmt2(vArea); setStatus('status-minArea', 'Loaded: ' + fmt2(vArea));
+
+        const cMp = (j.mediapipe_confidence != null) ? j.mediapipe_confidence : j.effective_mediapipe_confidence;
+        const vMp = Math.min(0.95, Math.max(0.50, Number(cMp || 0.70)));
+        mpConf.value = vMp; mpConfVal.textContent = fmt2(vMp); setStatus('status-mpConf', 'Loaded: ' + fmt2(vMp));
+
+        // Recognition (128-D)
+        const cDist128 = (j.threshold_128 != null) ? j.threshold_128 : j.effective_threshold_128;
+        const vDist128 = Math.min(2.50, Math.max(0.50, Number(cDist128 || 1.35)));
+        recDist128.value = vDist128; recDist128Val.textContent = fmt2(vDist128);
+
+        const cCos128 = (j.cos_threshold_128 != null) ? j.cos_threshold_128 : j.effective_cos_threshold_128;
+        const vCos128 = Math.min(1.00, Math.max(0.00, Number(cCos128 || 0.40)));
+        recCos128.value = vCos128; recCos128Val.textContent = fmt2(vCos128);
+
+        const cAmb128 = (j.amb_margin_128 != null) ? j.amb_margin_128 : j.effective_amb_margin_128;
+        const vAmb128 = Math.min(0.50, Math.max(0.00, Number(cAmb128 || 0.06)));
+        amb128.value = vAmb128; amb128Val.textContent = fmt2(vAmb128);
+
+        const cRatio128 = (j.ratio_required_128 != null) ? j.ratio_required_128 : j.effective_ratio_required_128;
+        const vRatio128 = Math.min(2.00, Math.max(1.00, Number(cRatio128 || 1.08)));
+        ratio128.value = vRatio128; ratio128Val.textContent = fmt2(vRatio128);
+
+        const cBorder128 = (j.borderline_margin_128 != null) ? j.borderline_margin_128 : j.effective_borderline_margin_128;
+        const vBorder128 = Math.min(0.50, Math.max(0.00, Number(cBorder128 || 0.10)));
+        border128.value = vBorder128; border128Val.textContent = fmt2(vBorder128);
+        setStatus('status-rec128', 'Loaded');
+
+        // Voting
+        const cVoteReq = (j.vote_required != null) ? j.vote_required : j.effective_vote_required;
+        const vVoteReq = Math.min(15, Math.max(3, Number(cVoteReq || 5)));
+        voteReq.value = vVoteReq; voteReqVal.textContent = vVoteReq;
+
+        const cVoteWin = (j.vote_window_size != null) ? j.vote_window_size : j.effective_vote_window_size;
+        const vVoteWin = Math.min(15, Math.max(3, Number(cVoteWin || 5)));
+        voteWin.value = vVoteWin; voteWinVal.textContent = vVoteWin;
+
+        const cVoteGap = (j.vote_gap_seconds != null) ? j.vote_gap_seconds : j.effective_vote_gap_seconds;
+        const vVoteGap = Math.min(10.0, Math.max(0.20, Number(cVoteGap || 2.0)));
+        voteGap.value = vVoteGap; voteGapVal.textContent = fmt2(vVoteGap);
+        setStatus('status-vote', 'Loaded');
+      } catch (e) {
+        setStatus('status-thr', 'Failed to load settings', false);
+        setStatus('status-minBox', 'Failed to load settings', false);
+        setStatus('status-minArea', 'Failed to load settings', false);
+        setStatus('status-mpConf', 'Failed to load settings', false);
+        setStatus('status-rec128', 'Failed to load settings', false);
+        setStatus('status-vote', 'Failed to load settings', false);
+        toast.error('Failed to load settings: ' + e.message, 5000);
+      }
+    }
+
+    async function saveSettings(payload, statusId, valueText) {
+      try {
+        const r = await fetch('/api/settings/set', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        const j = await r.json();
+        if (j.success) {
+          setStatus(statusId, 'Saved: ' + valueText);
+        } else {
+          setStatus(statusId, 'Save failed: ' + (j.error || 'Unknown'), false);
+          toast.error('Save failed', 3000);
+        }
+      } catch (e) {
+        setStatus(statusId, 'Save failed: ' + e.message, false);
+        toast.error('Save failed: ' + e.message, 4000);
+      }
+    }
+
+    thr.addEventListener('input', (e) => { thrVal.textContent = fmt2(e.target.value); });
+    thr.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ dnn_confidence: v }, 'status-thr', fmt2(v)); });
+
+    minBox.addEventListener('input', (e) => { minBoxVal.textContent = e.target.value; });
+    minBox.addEventListener('change', (e) => { const v = parseInt(e.target.value, 10); saveSettings({ min_box_size: v }, 'status-minBox', v); });
+
+    minArea.addEventListener('input', (e) => { minAreaVal.textContent = fmt2(e.target.value); });
+    minArea.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ min_rel_area: v }, 'status-minArea', fmt2(v)); });
+
+    mpConf.addEventListener('input', (e) => { mpConfVal.textContent = fmt2(e.target.value); });
+    mpConf.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ mediapipe_confidence: v }, 'status-mpConf', fmt2(v)); });
+
+    // Recognition (128-D) saves
+    recDist128.addEventListener('input', (e) => { recDist128Val.textContent = fmt2(e.target.value); });
+    recDist128.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ threshold_128: v }, 'status-rec128', fmt2(v)); });
+
+    recCos128.addEventListener('input', (e) => { recCos128Val.textContent = fmt2(e.target.value); });
+    recCos128.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ cos_threshold_128: v }, 'status-rec128', fmt2(v)); });
+
+    amb128.addEventListener('input', (e) => { amb128Val.textContent = fmt2(e.target.value); });
+    amb128.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ amb_margin_128: v }, 'status-rec128', fmt2(v)); });
+
+    ratio128.addEventListener('input', (e) => { ratio128Val.textContent = fmt2(e.target.value); });
+    ratio128.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ ratio_required_128: v }, 'status-rec128', fmt2(v)); });
+
+    border128.addEventListener('input', (e) => { border128Val.textContent = fmt2(e.target.value); });
+    border128.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ borderline_margin_128: v }, 'status-rec128', fmt2(v)); });
+
+    // Voting saves
+    voteReq.addEventListener('input', (e) => { voteReqVal.textContent = e.target.value; });
+    voteReq.addEventListener('change', (e) => { const v = parseInt(e.target.value, 10); saveSettings({ vote_required: v }, 'status-vote', v); });
+
+    voteWin.addEventListener('input', (e) => { voteWinVal.textContent = e.target.value; });
+    voteWin.addEventListener('change', (e) => { const v = parseInt(e.target.value, 10); saveSettings({ vote_window_size: v }, 'status-vote', v); });
+
+    voteGap.addEventListener('input', (e) => { voteGapVal.textContent = fmt2(e.target.value); });
+    voteGap.addEventListener('change', (e) => { const v = Number(e.target.value); saveSettings({ vote_gap_seconds: v }, 'status-vote', fmt2(v)); });
+
+    deleteAllBtn.addEventListener('click', async () => {
+      const text = (delConfirm.value || '').trim();
+      if (text !== 'DELETE FOREVER') {
+        setStatus('status-delete', "Type 'DELETE FOREVER' to confirm", false);
+        toast.error("Confirmation text is required", 3000);
+        return;
+      }
+      try {
+        setStatus('status-delete', 'Deleting...');
+        const r = await fetch('/api/settings/delete_all', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm_text: text, purge_files: !!purgeFiles.checked })
+        });
+        const j = await r.json();
+        if (j.success) {
+          setStatus('status-delete', 'All data deleted.');
+          toast.success('All data deleted', 4000);
+        } else {
+          setStatus('status-delete', 'Delete failed: ' + (j.error || 'Unknown'), false);
+          toast.error('Delete failed', 3000);
+        }
+      } catch (e) {
+        setStatus('status-delete', 'Delete failed: ' + e.message, false);
+        toast.error('Delete failed: ' + e.message, 4000);
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', loadCurrent);
+  </script>
+</body>
+</html>

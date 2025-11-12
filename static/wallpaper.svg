@@ -1,0 +1,93 @@
+<svg width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Gradient definitions for professional look -->
+    <linearGradient id="darkBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f172a;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#1e293b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0f172a;stop-opacity:1" />
+    </linearGradient>
+    
+    <linearGradient id="lightBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f8fafc;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#e2e8f0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#f1f5f9;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Subtle pattern overlay -->
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(255,255,255,0.02)" stroke-width="1"/>
+    </pattern>
+    
+    <pattern id="gridLight" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(0,0,0,0.03)" stroke-width="1"/>
+    </pattern>
+    
+    <!-- Glowing orbs for visual interest -->
+    <radialGradient id="orb1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#1e3a8a;stop-opacity:0.1" />
+      <stop offset="100%" style="stop-color:#1e3a8a;stop-opacity:0" />
+    </radialGradient>
+    
+    <radialGradient id="orb2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#047857;stop-opacity:0.08" />
+      <stop offset="100%" style="stop-color:#047857;stop-opacity:0" />
+    </radialGradient>
+    
+    <!-- Light theme orbs -->
+    <radialGradient id="orbLight1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#1d4ed8;stop-opacity:0.05" />
+      <stop offset="100%" style="stop-color:#1d4ed8;stop-opacity:0" />
+    </radialGradient>
+    
+    <radialGradient id="orbLight2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#0891b2;stop-opacity:0.04" />
+      <stop offset="100%" style="stop-color:#0891b2;stop-opacity:0" />
+    </radialGradient>
+  </defs>
+  
+  <!-- Dark theme background (default) -->
+  <g class="dark-wallpaper">
+    <!-- Base gradient -->
+    <rect width="1920" height="1080" fill="url(#darkBg)"/>
+    
+    <!-- Subtle grid pattern -->
+    <rect width="1920" height="1080" fill="url(#grid)"/>
+    
+    <!-- Floating orbs for depth -->
+    <circle cx="300" cy="200" r="150" fill="url(#orb1)"/>
+    <circle cx="1600" cy="300" r="200" fill="url(#orb2)"/>
+    <circle cx="800" cy="800" r="180" fill="url(#orb1)"/>
+    <circle cx="1400" cy="900" r="120" fill="url(#orb2)"/>
+    
+    <!-- Geometric accent lines -->
+    <path d="M 0 400 Q 400 350 800 400 T 1920 400" stroke="rgba(30,58,138,0.1)" stroke-width="2" fill="none"/>
+    <path d="M 0 600 Q 600 550 1200 600 T 1920 600" stroke="rgba(4,120,87,0.08)" stroke-width="2" fill="none"/>
+    
+    <!-- Corner accent elements -->
+    <path d="M 0 0 L 100 0 L 0 100 Z" fill="rgba(30,58,138,0.05)"/>
+    <path d="M 1920 0 L 1820 0 L 1920 100 Z" fill="rgba(4,120,87,0.05)"/>
+  </g>
+  
+  <!-- Light theme background -->
+  <g class="light-wallpaper" style="display: none;">
+    <!-- Base gradient -->
+    <rect width="1920" height="1080" fill="url(#lightBg)"/>
+    
+    <!-- Subtle grid pattern -->
+    <rect width="1920" height="1080" fill="url(#gridLight)"/>
+    
+    <!-- Floating orbs for depth -->
+    <circle cx="300" cy="200" r="150" fill="url(#orbLight1)"/>
+    <circle cx="1600" cy="300" r="200" fill="url(#orbLight2)"/>
+    <circle cx="800" cy="800" r="180" fill="url(#orbLight1)"/>
+    <circle cx="1400" cy="900" r="120" fill="url(#orbLight2)"/>
+    
+    <!-- Geometric accent lines -->
+    <path d="M 0 400 Q 400 350 800 400 T 1920 400" stroke="rgba(29,78,216,0.08)" stroke-width="2" fill="none"/>
+    <path d="M 0 600 Q 600 550 1200 600 T 1920 600" stroke="rgba(8,145,178,0.06)" stroke-width="2" fill="none"/>
+    
+    <!-- Corner accent elements -->
+    <path d="M 0 0 L 100 0 L 0 100 Z" fill="rgba(29,78,216,0.03)"/>
+    <path d="M 1920 0 L 1820 0 L 1920 100 Z" fill="rgba(8,145,178,0.03)"/>
+  </g>
+</svg>

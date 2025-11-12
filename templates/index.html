@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InSight - Smart Attendance Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dark-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-animations.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='chatbot.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Navbar styles unified via global theme — removed page-specific overrides */
+
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            cursor: pointer;
+            gap: 4px;
+        }
+
+        .hamburger span {
+            width: 25px;
+            height: 3px;
+            background: white;
+            transition: 0.3s;
+        }
+
+        /* Hero Section - Perfect Centering */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 120px 30px 80px;
+            background: linear-gradient(135deg, var(--accent-teal) 0%, var(--accent-blue) 50%, var(--accent-violet) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .hero-content {
+            max-width: 900px;
+            position: relative;
+            z-index: 1;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-size: 4.5rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            line-height: 1.1;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            margin-bottom: 2.5rem;
+            color: rgba(255, 255, 255, 0.9);
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn-cta {
+            padding: 16px 32px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            text-decoration: none !important;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 180px;
+        }
+
+        .btn-primary-cta {
+            background: white;
+            color: var(--accent-blue) !important;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary-cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+            color: var(--accent-blue) !important;
+        }
+
+        .btn-outline-cta {
+            background: transparent;
+            color: white !important;
+            border: 2px solid white;
+        }
+
+        .btn-outline-cta:hover {
+            background: white;
+            color: var(--accent-blue) !important;
+        }
+
+        /* Stats Section - Perfect Grid Alignment */
+        .stats-section {
+            padding: 80px 30px;
+            background: var(--bg-secondary);
+        }
+
+        .stats-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            align-items: stretch;
+        }
+
+        .stat-card {
+            background: var(--bg-primary);
+            padding: 40px 30px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-blue), var(--accent-violet));
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px var(--shadow-color);
+        }
+
+        .stat-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--accent-teal);
+            margin-bottom: 0.5rem;
+            line-height: 1;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 1rem;
+        }
+
+        /* Features Section - Perfect Grid Alignment */
+        .features-section {
+            padding: 80px 30px;
+            background: var(--bg-primary);
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .section-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .features-grid {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            align-items: stretch;
+        }
+
+        .feature-card {
+            background: var(--bg-secondary);
+            padding: 40px 30px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            text-align: center;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px var(--shadow-color);
+        }
+
+        .feature-icon {
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 2rem;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .feature-title {
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        .feature-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        /* Team Section - Equal Height Cards */
+        .team-section {
+            padding: 80px 30px;
+            background: var(--bg-secondary);
+        }
+
+        .team-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            align-items: stretch;
+        }
+
+        .team-card {
+            background: var(--bg-primary);
+            padding: 40px 30px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .team-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px var(--shadow-color);
+        }
+
+        .team-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            margin: 0 auto 1.5rem;
+        }
+
+        .team-name {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .team-id {
+            color: var(--accent-teal);
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .team-role {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        /* Footer */
+        .footer {
+            padding: 40px 30px;
+            background: var(--bg-tertiary);
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        /* Responsive Design - Enhanced */
+        @media (max-width: 991.98px) {
+            .navbar {
+                padding: 12px 20px !important;
+            }
+            
+            .navbar-nav {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100vh;
+                background: var(--bg-secondary);
+                flex-direction: column;
+                justify-content: center;
+                transition: left 0.3s ease;
+                gap: 15px;
+            }
+
+            .navbar-nav.active {
+                left: 0;
+            }
+
+            .hamburger {
+                display: flex;
+            }
+
+            .hero {
+                padding: 100px 20px 60px;
+            }
+
+            .hero h1 {
+                font-size: 3rem;
+            }
+
+            .hero p {
+                font-size: 1.1rem;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+
+            .btn-cta {
+                width: 100%;
+                max-width: 280px;
+            }
+
+            .section-title {
+                font-size: 2.5rem;
+            }
+
+            .stats-container,
+            .features-grid,
+            .team-grid {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero {
+                padding: 80px 15px 40px;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .stats-section,
+            .features-section,
+            .team-section {
+                padding: 60px 15px;
+            }
+
+            .stat-card,
+            .feature-card,
+            .team-card {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation (Shared) -->
+    {% set active_page = 'landing' %}
+    {# Navbar removed from landing page #}
+
+    <!-- Hero Section -->
+    <section class="hero animated-bg" id="home">
+        <div class="hero-content animate-fade-in-up">
+            <h1>InSight</h1>
+            <p>Revolutionary AI-powered Smart Attendance Management System with real-time face recognition, comprehensive analytics, and seamless student management.</p>
+            <div class="cta-buttons">
+                <a href="{{ url_for('login') }}" class="btn-cta btn-primary-cta">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Get Started
+                </a>
+                <a href="#features" class="btn-cta btn-outline-cta">
+                    <i class="fas fa-info-circle"></i>
+                    Learn More
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section">
+        <div class="stats-container">
+            <div class="stat-card animate-fade-in-up animate-delay-100">
+                <div class="stat-icon">
+                    <i class="fas fa-bullseye"></i>
+                </div>
+                <div class="stat-number">99.9%</div>
+                <div class="stat-label">Accuracy</div>
+            </div>
+            <div class="stat-card animate-fade-in-up animate-delay-200">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-number">&lt;2s</div>
+                <div class="stat-label">Recognition Time</div>
+            </div>
+            <div class="stat-card animate-fade-in-up animate-delay-300">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-number">1000+</div>
+                <div class="stat-label">Students</div>
+            </div>
+            <div class="stat-card animate-fade-in-up animate-delay-400">
+                <div class="stat-icon">
+                    <i class="fas fa-server"></i>
+                </div>
+                <div class="stat-number">24/7</div>
+                <div class="stat-label">Uptime</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="section-header">
+            <h2 class="section-title animate-fade-in-up">Powerful Features</h2>
+            <p class="section-subtitle animate-fade-in-up animate-delay-100">
+                Experience the future of attendance management with our cutting-edge AI technology
+            </p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card animate-fade-in-up animate-delay-200">
+                <div class="feature-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <h3 class="feature-title">AI Face Recognition</h3>
+                <p class="feature-description">
+                    Advanced machine learning algorithms provide accurate and instant face recognition with 99.9% precision rate.
+                </p>
+            </div>
+            <div class="feature-card animate-fade-in-up animate-delay-300">
+                <div class="feature-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3 class="feature-title">Real Time Analytics</h3>
+                <p class="feature-description">
+                    Comprehensive dashboards with live attendance tracking, detailed reports, and insightful analytics.
+                </p>
+            </div>
+            <div class="feature-card animate-fade-in-up animate-delay-400">
+                <div class="feature-icon">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <h3 class="feature-title">Student Management</h3>
+                <p class="feature-description">
+                    Complete student profile management with photo registration, class assignments, and attendance history.
+                </p>
+            </div>
+            <div class="feature-card animate-fade-in-up animate-delay-500">
+                <div class="feature-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h3 class="feature-title">Security</h3>
+                <p class="feature-description">
+                    Enterprise-grade security with encrypted data storage, secure authentication, and privacy protection.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Team Section -->
+    <section class="team-section">
+        <div class="section-header">
+            <h2 class="section-title animate-fade-in-up">Meet Our Team</h2>
+            <p class="section-subtitle animate-fade-in-up animate-delay-100">
+                The brilliant minds behind InSight Smart Attendance System
+            </p>
+        </div>
+        <div class="team-grid">
+            <div class="team-card animate-fade-in-up animate-delay-200">
+                <div class="team-avatar">EN</div>
+                <h3 class="team-name">Ebrahim Naser Alnuaime</h3>
+                <p class="team-id">2014023400</p>
+                <p class="team-role">Team Leader / Tech Lead</p>
+            </div>
+            <div class="team-card animate-fade-in-up animate-delay-300">
+                <div class="team-avatar">EA</div>
+                <h3 class="team-name">Easa Mohammed Alawadhi</h3>
+                <p class="team-id">2013205696</p>
+                <p class="team-role">Developer / Communications</p>
+            </div>
+            <div class="team-card animate-fade-in-up animate-delay-400">
+                <div class="team-avatar">HS</div>
+                <h3 class="team-name">Hamad Sari Alketbi</h3>
+                <p class="team-id">2012017156</p>
+                <p class="team-role">Color Designer / Data Manager</p>
+            </div>
+            <div class="team-card animate-fade-in-up animate-delay-500">
+                <div class="team-avatar">AO</div>
+                <h3 class="team-name">Ali Omar Alteniji</h3>
+                <p class="team-id">2012040155</p>
+                <p class="team-role">Tester / Designer</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact-section">
+        <div class="section-header">
+            <h2 class="section-title animate-fade-in-up">Contact Information</h2>
+        </div>
+        <div class="contact-info animate-fade-in-up animate-delay-200">
+            <div class="contact-item">
+                <i class="fas fa-envelope contact-icon"></i>
+                <span>insight.attendance@university.edu</span>
+            </div>
+            <div class="contact-item">
+                <i class="fas fa-phone contact-icon"></i>
+                <span>+971 50 123 4567</span>
+            </div>
+            <div class="contact-item">
+                <i class="fas fa-map-marker-alt contact-icon"></i>
+                <span>University Campus, UAE</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2024 InSight - Smart Attendance Management System. All rights reserved.</p>
+    </footer>
+
+    <!-- Chatbot -->
+    <div id="chatbot-container"></div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='theme-toggle.js') }}"></script>
+    <script src="{{ url_for('static', filename='chatbot.js') }}"></script>
+    <script>
+        // Navbar scroll effect (guarded for shared include)
+        const navbarEl = document.getElementById('navbar') || document.querySelector('.navbar');
+        if (navbarEl) {
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 50) {
+                    navbarEl.classList.add('scrolled');
+                } else {
+                    navbarEl.classList.remove('scrolled');
+                }
+            });
+        }
+
+        // Mobile menu toggle (only if elements exist)
+        const hamburger = document.getElementById('hamburger');
+        const navbarNav = document.getElementById('navbarNav');
+        if (hamburger && navbarNav) {
+            hamburger.addEventListener('click', function() {
+                navbarNav.classList.toggle('active');
+            });
+        }
+
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Initialize chatbot in guest mode
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof initializeChatbot === 'function') {
+                initializeChatbot('guest');
+            }
+        });
+
+        // Animate stats on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animationPlayState = 'running';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.animate-fade-in-up').forEach(el => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>

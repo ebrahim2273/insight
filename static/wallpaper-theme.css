@@ -1,0 +1,62 @@
+/* Wallpaper Theme Controller */
+
+/* Default: Show dark wallpaper, hide light wallpaper */
+.dark-wallpaper {
+  display: block;
+}
+
+.light-wallpaper {
+  display: none;
+}
+
+/* Light theme: Hide dark wallpaper, show light wallpaper */
+body.light-theme .dark-wallpaper {
+  display: none;
+}
+
+body.light-theme .light-wallpaper {
+  display: block;
+}
+
+/* Enhanced card backgrounds for better readability over wallpaper */
+body .card,
+body .navbar,
+body .modal-content,
+body .dropdown-menu,
+body .toast {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Dark theme card enhancements */
+body.dark-theme .card,
+body.dark-theme .modal-content {
+  background: rgba(10, 10, 10, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.dark-theme .navbar {
+  background: rgba(30, 58, 138, 0.9);
+}
+
+/* Light theme card enhancements */
+body.light-theme .card,
+body.light-theme .modal-content {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+body.light-theme .navbar {
+  background: rgba(30, 58, 138, 0.95);
+}
+
+/* Settings page specific enhancements */
+.settings-container .card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+
+body.dark-theme .settings-container .card {
+  background: rgba(10, 10, 10, 0.9);
+}

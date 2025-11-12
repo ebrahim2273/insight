@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Session - InSight</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dark-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-animations.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .attendance-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            padding: 2rem;
+            min-height: calc(100vh - 80px);
+            /* Center items without constraining container width */
+            justify-items: center;
+            align-items: start;
+        }
+
+        .camera-section {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .camera-feed {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #000;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            display: block;
+            margin-bottom: 1rem;
+        }
+        /* Fullscreen camera feed overlay */
+        body.fullscreen-active .camera-feed {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+            z-index: 10000;
+            margin: 0;
+        }
+        .fullscreen-exit-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.55);
+            color: #fff;
+            cursor: pointer;
+            z-index: 10001;
+            display: none;
+        }
+        body.fullscreen-active .fullscreen-exit-btn { display: inline-flex; }
+        /* Hide non-essential panels in fullscreen */
+        body.fullscreen-active .page-header,
+        body.fullscreen-active .attendance-panel,
+        body.fullscreen-active .camera-controls { display: none; }
+        /* Restore legacy HUD visibility */
+        .hud-panel { display: block; }
+
+        /* Two-column layout: camera left, panel right */
+         .attendance-container { grid-template-columns: 2fr 1fr; }
+         .camera-section { grid-column: 1 / 2; }
+         /* Center under-feed controls */
+         .camera-section .camera-controls { justify-content: center; }
+        .camera-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        /* Ensure controls under camera feed are centered */
+        .camera-section .camera-controls {
+            justify-content: center !important;
+            align-items: center;
+            width: 100%;
+            margin-top: 0.75rem;
+            gap: 0.75rem;
+        }
+        
+        /* Ensure tip sits in the middle of the black box */
+        #cameraPlaceholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            gap: 0.5rem;
+        }
+        .start-instruction {
+            color: rgba(255,255,255,0.9);
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .camera-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+            margin-top: 1rem;
+            width: 100%;
+        }
+
+        .control-btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1 1 200px; /* let buttons grow and wrap neatly under the preview */
+            max-width: 240px; /* prevent overly wide buttons on large screens */
+        }
+
+        .start-btn {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .stop-btn {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .pause-btn {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .attendance-panel {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .session-info {
+            background: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .recognized-students {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .student-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .student-item:hover {
+            transform: translateX(5px);
+        }
+
+        .student-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .student-info {
+            flex: 1;
+        }
+
+        .student-name {
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+
+        .student-id {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .attendance-status {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-present {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .status-absent {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .status-pending {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .mark-absent-btn {
+            padding: 0.25rem 0.6rem;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid var(--danger-color);
+            color: var(--danger-color);
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .mark-absent-btn:hover {
+            background: rgba(220, 53, 69, 0.15);
+        }
+        .session-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .end-session-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 2rem;
+        }
+
+        .face-guide-overlay {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: clamp(50%, 380px, 70%);
+            height: clamp(70%, 520px, 90%);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+        }
+        /* Minimal non-blocking guide */
+        .minimal-guide {
+            position: absolute;
+            inset: 10% 15%;
+            border: 2px dashed rgba(255,255,255,0.75);
+            border-radius: 6px;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .face-outline {
+            fill: none;
+            stroke: rgba(255,255,255,0.95);
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.25));
+            animation: pulseBorder 2.5s ease-in-out infinite;
+        }
+        .guide-line {
+            stroke: rgba(255,255,255,0.8);
+            stroke-width: 1.8;
+            stroke-dasharray: 10 6;
+            animation: dashMove 3s linear infinite;
+        }
+        .focus-mask {
+            fill: rgba(0, 0, 0, 0.45);
+        }
+        @keyframes pulseBorder {
+            0% { stroke-width: 3.5; opacity: 1; }
+            50% { stroke-width: 5; opacity: 0.7; }
+            100% { stroke-width: 3.5; opacity: 1; }
+        }
+        @keyframes dashMove {
+            0% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: -28; }
+        }
+        /* Ensure detection boxes render above guide */
+        .recognition-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+        /* Allow interaction for metrics toggle and panel inside overlay */
+        .recognition-overlay #metricsToggle,
+        .recognition-overlay #metricsPanel {
+            pointer-events: auto;
+        }
+
+        .face-box {
+            position: absolute;
+            border: 3px solid var(--success-color);
+            border-radius: 4px;
+            background: transparent; /* outline only, no fill */
+            animation: fadeInOut 3s ease-in-out;
+        }
+
+        .face-label {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--success-color);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        /* Face overlay removed per request; using clean camera view */
+
+        .face-feedback {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            z-index: 11;
+            display: none;
+            text-align: center;
+            max-width: 300px;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: scale(0.8); }
+            20% { opacity: 1; transform: scale(1); }
+            80% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.8); }
+        }
+
+        .face-box {
+            position: absolute;
+            border: 2px solid var(--success-color);
+            border-radius: 4px;
+            background: transparent; /* no fill to avoid vertical green bar */
+        }
+
+        .face-label {
+            position: absolute;
+            top: -25px;
+            left: 0;
+            background: var(--success-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .attendance-container {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+        }
+        /* Class selection styles */
+        .class-selection {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0.5rem 2rem 1rem 2rem;
+        }
+        .class-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            min-width: 220px;
+            box-shadow: var(--shadow);
+        }
+        .class-badge {
+            background: var(--primary-color);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+        /* Recent Activity-style class list */
+        .class-panel-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .class-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .class-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .class-item:hover {
+            background: var(--bg-primary);
+            transform: translateX(5px);
+        }
+        .class-item .class-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1rem;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+        }
+        .class-item.active {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.25);
+        }
+        /* Dropdown behavior for class list */
+        .class-dropdown { position: relative; width: 100%; }
+        .dropdown-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px; /* rectangular corners */
+            color: var(--text-primary);
+            cursor: pointer;
+            width: 100%;
+        }
+        .dropdown-toggle:focus { outline: none; box-shadow: 0 0 0 2px rgba(59,130,246,0.35); }
+        .dropdown-toggle .chevron { margin-left: auto; color: var(--text-secondary); transition: transform 0.2s ease; }
+        .class-dropdown.open .dropdown-toggle .chevron { transform: rotate(180deg); }
+        .class-control-panel .class-list {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 240px;
+            overflow-y: auto;
+            margin-top: 10px;
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px; /* rectangular dropdown panel */
+            padding: 10px;
+        }
+        .class-dropdown.open .class-list { display: flex; }
+        /* HUD: top-left match percentage */
+        .hud-panel {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 12;
+            background: rgba(0,0,0,0.55);
+            color: #fff;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            max-width: 45%;
+            pointer-events: none;
+        }
+        .hud-percent {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* Futuristic dropdown panel (glass, neon glow) */
+        .class-control-panel {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0 0 12px 0;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(20, 24, 30, 0.35);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+            border: 1px solid rgba(102, 204, 255, 0.25);
+        }
+        .class-control-panel label {
+            color: var(--text-primary);
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        .futuristic-select {
+            appearance: none;
+            background: linear-gradient(180deg, rgba(17,25,40,0.85), rgba(17,25,40,0.65));
+            color: var(--text-primary);
+            border-radius: 10px;
+            border: 1px solid rgba(102, 204, 255, 0.35);
+            padding: 10px 14px;
+            min-width: 240px;
+            transition: box-shadow 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
+            box-shadow: var(--shadow);
+        }
+        .futuristic-select:hover {
+            border-color: rgba(102, 204, 255, 0.6);
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.25);
+            transform: translateY(-1px);
+        }
+        .futuristic-select:focus {
+            outline: none;
+            box-shadow: 0 0 16px rgba(59,130,246,0.35), inset 0 0 12px rgba(24,119,242,0.25);
+            animation: pulseGlow 1.8s ease-in-out infinite;
+            border-color: rgba(102, 204, 255, 0.75);
+        }
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 14px rgba(59,130,246,0.35), inset 0 0 10px rgba(24,119,242,0.22);
+            }
+            50% {
+                box-shadow: 0 0 22px rgba(102,204,255,0.45), inset 0 0 16px rgba(24,119,242,0.35);
+            }
+        }
+        .class-badge {
+            background: var(--primary-color);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+        /* Wide camera layout overrides to fill screen width */
+        .main-content { max-width: 100%; }
+        .attendance-container { grid-template-columns: 1fr; justify-items: stretch; }
+        .camera-section { grid-column: 1 / -1; width: 100%; }
+        .camera-feed { aspect-ratio: 16 / 9; }
+        /* Ensure stat numbers are visible across themes, including crimson */
+        .session-stats .stat-number { color: var(--text-primary) !important; }
+
+        /* Popup-only minimal camera mode */
+        body.popup-mode {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            overflow: hidden;
+        }
+        body.popup-mode nav,
+        body.popup-mode .viewport-16-9,
+        body.popup-mode .viewport-content,
+        body.popup-mode .main-content,
+        body.popup-mode .page-header,
+        body.popup-mode .attendance-container,
+        body.popup-mode .attendance-panel,
+        body.popup-mode .camera-controls,
+        body.popup-mode #popupLauncher,
+        body.popup-mode #hudPanel,
+        body.popup-mode #faceFeedback,
+        body.popup-mode #exitFullscreenBtn { display: none !important; }
+        body.popup-mode #cameraFeed {
+            position: fixed;
+            inset: 0;
+            display: block !important;
+            margin: 0;
+            padding: 0;
+        }
+        body.popup-mode #videoElement,
+        body.popup-mode #overlayCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+{% set active_page = 'attendance' %}
+{% include 'navbar.html' %}
+
+    <div class="viewport-16-9">
+      <div class="viewport-content">
+    <div class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-video"></i>
+                Attendance Session
+            </h1>
+            <p class="page-subtitle">Real-time face recognition attendance tracking</p>
+        </div>
+        <!-- Class selection moved to the right-side attendance panel for a cleaner layout -->
+
+        <div class="attendance-container">
+            <!-- Camera Section -->
+            <div class="camera-section">
+                <h3><i class="fas fa-camera"></i> Camera Feed</h3>
+                <div class="camera-feed" id="cameraFeed" style="display:none;">
+                    <div id="cameraPlaceholder">
+                        <i class="fas fa-camera" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <div class="start-instruction">Use "Start Attendance Camera" below to begin</div>
+                        <!-- removed inline overlay start button per request -->
+                    </div>
+                    <video id="videoElement" playsinline muted style="position: absolute; inset: 0; width: 100%; height: 100%; display: none;"></video>
+                    <!-- Overlay canvas for bounding boxes and labels (aligned to container) -->
+                    <canvas id="overlayCanvas" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></canvas>
+                    <canvas id="canvasElement" style="display: none;"></canvas>
+                    <!-- Removed oval face guide overlay and minimal frame guide -->
+                    <div class="face-feedback" id="faceFeedback">Hold steady and ensure good lighting</div>
+
+                    <div class="recognition-overlay" id="recognitionOverlay" style="display:none;"></div>
+                    <div id="hudPanel" class="hud-panel" aria-live="polite" aria-label="Recognition status (corner)"></div>
+                    <button class="fullscreen-exit-btn" id="exitFullscreenBtn" onclick="toggleFullscreen()">Exit Fullscreen</button>
+                </div>
+                <!-- Removed legacy in-browser camera controls per request -->
+                <div class="camera-controls" style="display:none;"></div>
+
+                <!-- Launcher for external attendance camera -->
+                <div id="popupLauncher" style="display:flex; align-items:center; justify-content:center; margin: 24px 0;">
+                  <button id="startCameraPopupBtn" onclick="openAttendancePopup()" style="font-size:1.25rem; padding: 16px 24px; border-radius: 12px; background: #2563eb; color: #fff; border: none; box-shadow: 0 8px 20px rgba(37,99,235,0.35); cursor: pointer; min-width: 280px;">
+                    <i class="fas fa-video" style="margin-right:8px;"></i>
+                    Start Attendance Camera
+                  </button>
+                </div>
+
+            <!-- Attendance Panel -->
+            <div class="attendance-panel">
+                <div class="class-control-panel glass-card" aria-label="Select class for attendance">
+                    <div id="classDropdown" class="class-dropdown">
+                        <button id="classDropdownToggle" class="dropdown-toggle" aria-controls="classList" aria-expanded="false" aria-haspopup="listbox">
+                            <div class="class-icon"><i class="fas fa-layer-group"></i></div>
+                            <span id="dropdownLabel">Select Class</span>
+                            <i class="fas fa-chevron-down chevron"></i>
+                        </button>
+                        <div id="classList" class="class-list" role="listbox" aria-label="Available classes"></div>
+                    </div>
+                    <select id="classSelect" class="futuristic-select" title="Choose a class" style="display:none;">
+                        <option value="" disabled selected>Select class…</option>
+                    </select>
+                    <span id="classBadge" class="class-badge" style="display:none;"></span>
+                </div>
+                 <div class="session-info">
+                    <h4><i class="fas fa-clock"></i> Session Active</h4>
+                    <div id="sessionTime">00:00:00</div>
+                </div>
+
+                <div class="session-stats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="presentCount">0</div>
+                        <div class="stat-label">Present</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalStudents">0</div>
+                        <div class="stat-label">Total Students</div>
+                    </div>
+                </div>
+
+                <h4><i class="fas fa-users"></i> Recognized Students</h4>
+                <div class="recognized-students" id="recognizedStudents">
+                    <div style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                        No students recognized yet
+                    </div>
+                </div>
+                <div class="report-actions-inline" style="display:flex; gap:8px; margin:10px 0 16px;">
+                  <button onclick="exportSessionCsv()" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary); cursor:pointer;">📤 Export CSV</button>
+                  <button onclick="shareSessionEmail()" style="padding:8px 12px; border-radius:8px; border:1px solid #3b82f6; background:#3b82f6; color:#fff; cursor:pointer;">✉️ Email Report</button>
+                </div>
+                <button class="end-session-btn" id="endSessionBtn" onclick="endSession()" style="display:none;">
+                  <i class="fas fa-stop-circle"></i>
+                  End Session & Save Attendance
+                </button>
+            </div>
+        </div>
+    </div>
+    </div>
+    </div>
+
+    <script>
+        // Detect popup mode via URL params
+        const urlParams = new URLSearchParams(window.location.search);
+        const IS_POPUP = urlParams.get('popup') === '1';
+        const AUTO_START = urlParams.get('autostart') === '1';
+
+        // Autostart behavior: in popup, start browser preview; in main, start external launch when requested
+        if (AUTO_START && !IS_POPUP) {
+            document.addEventListener('DOMContentLoaded', function() {
+                setTimeout(() => {
+                    try {
+                        if (!window.__autoStarted) {
+                            window.__autoStarted = true;
+                            startSession();
+                        }
+                    } catch (e) {
+                        console.error('Autostart failed:', e);
+                    }
+                }, 500);
+            });
+        } else if (IS_POPUP) {
+            document.addEventListener('DOMContentLoaded', function() {
+                setTimeout(() => {
+                    try { startBrowserCamera(); } catch (e) { console.error('Popup camera start failed:', e); }
+                }, 300);
+            });
+        }
+
+        let sessionActive = false;
+        let sessionStartTime = null;
+        let sessionTimer = null;
+        let recognizedStudents = new Set();
+        let absentOverrides = new Set();
+        let videoStream = null;
+        // Smooth overlay state
+        let targetOverlayBoxes = [];
+        let displayOverlayBoxes = [];
+        let overlayAnimStarted = false;
+        let faceTrackers = new Map();
+        // Live tracking via browser FaceDetector (if available)
+        let lastServerTargets = [];
+        let faceDetector = null;
+        let pendingDetection = false;
+        let latestDetections = [];
+        let lastDetectTs = 0;
+        const detectIntervalMs = 33; // ~30 FPS tracking for tighter follow
+
+        // Helper: Intersection over Union
+        function iou(a, b) {
+            const x1 = Math.max(a.x, b.x);
+            const y1 = Math.max(a.y, b.y);
+            const x2 = Math.min(a.x + a.w, b.x + b.w);
+            const y2 = Math.min(a.y + a.h, b.y + b.h);
+            const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+            const areaA = Math.max(0, a.w) * Math.max(0, a.h);
+            const areaB = Math.max(0, b.w) * Math.max(0, b.h);
+            const union = areaA + areaB - inter;
+            return union > 0 ? (inter / union) : 0;
+        }
+
+        // Update per-face trackers for stickier boxes
+        function updateTrackersFromDetections(newTargets, now) {
+            const DEAD_PX = 2; // ignore tiny jitter
+            // Match or create trackers
+            newTargets.forEach(det => {
+                let key = det.label && faceTrackers.has(det.label) ? det.label : null;
+                if (!key) {
+                    let bestKey = null; let best = 0;
+                    for (const [k, t] of faceTrackers.entries()) {
+                        const j = iou(det, t);
+                        if (j > best) { best = j; bestKey = k; }
+                    }
+                    key = bestKey;
+                }
+                if (key && faceTrackers.has(key)) {
+                    const t = faceTrackers.get(key);
+                    const dx = det.x - t.x, dy = det.y - t.y, dw = det.w - t.w, dh = det.h - t.h;
+                    if (Math.abs(dx) > DEAD_PX) t.x = det.x;
+                    if (Math.abs(dy) > DEAD_PX) t.y = det.y;
+                    if (Math.abs(dw) > DEAD_PX) t.w = det.w;
+                    if (Math.abs(dh) > DEAD_PX) t.h = det.h;
+                    t.srcW = det.srcW; t.srcH = det.srcH; t.label = det.label; t.confidence = det.confidence; t.lastTs = now;
+                    // If label changed, re-key tracker
+                    if (key !== t.label && t.label) {
+                        faceTrackers.delete(key);
+                        faceTrackers.set(t.label, t);
+                    } else {
+                        faceTrackers.set(key, t);
+                    }
+                } else {
+                    faceTrackers.set(det.label || ('Unknown_' + Math.random().toString(36).slice(2)), { ...det, lastTs: now });
+                }
+            });
+            // Expire stale trackers
+            for (const [k, t] of faceTrackers.entries()) {
+                if (now - t.lastTs > 800) {
+                    faceTrackers.delete(k);
+                }
+            }
+            // Keep legacy targets in sync for any other consumers
+            targetOverlayBoxes = newTargets;
+        }
+
+        function startOverlayLoop() {
+            if (overlayAnimStarted) return;
+            overlayAnimStarted = true;
+            const rafDraw = () => {
+                const overlayCanvas = document.getElementById('overlayCanvas');
+                const videoElement = document.getElementById('videoElement');
+                if (!overlayCanvas || !videoElement) {
+                    requestAnimationFrame(rafDraw);
+                    return;
+                }
+                // Init detector lazily
+                if (!faceDetector && 'FaceDetector' in window) {
+                    try { faceDetector = new FaceDetector({ fastMode: true }); } catch (_) {}
+                }
+                const dpr = Math.max(1, window.devicePixelRatio || 1);
+                const clientW = overlayCanvas.clientWidth || 0;
+                const clientH = overlayCanvas.clientHeight || 0;
+                const desiredW = Math.max(1, Math.round(clientW * dpr));
+                const desiredH = Math.max(1, Math.round(clientH * dpr));
+                if (overlayCanvas.width !== desiredW || overlayCanvas.height !== desiredH) {
+                    overlayCanvas.width = desiredW;
+                    overlayCanvas.height = desiredH;
+                }
+                const octx = overlayCanvas.getContext('2d');
+                const vw = videoElement.videoWidth || 640;
+                const vh = videoElement.videoHeight || 480;
+                // Compute displayed video rect within overlay for object-fit: contain
+                const fitScale = Math.min(desiredW / vw, desiredH / vh);
+                const dispW = Math.round(vw * fitScale);
+                const dispH = Math.round(vh * fitScale);
+                const offsetX = Math.round((desiredW - dispW) / 2);
+                const offsetY = Math.round((desiredH - dispH) / 2);
+                // Opportunistic local detection for real-time tracking
+                const now = performance.now();
+                if (!pendingDetection && faceDetector && sessionActive && now - lastDetectTs > detectIntervalMs && videoElement.readyState >= 2) {
+                    pendingDetection = true;
+                    lastDetectTs = now;
+                    faceDetector.detect(videoElement).then(dets => {
+                        latestDetections = Array.isArray(dets) ? dets : [];
+                        // Convert DOMRects to source video coordinates
+                        const scaleX = dispW / vw;
+                        const scaleY = dispH / vh;
+                        const toSrc = (rect) => {
+                            const rx = Math.max(0, rect.boundingBox.x - offsetX);
+                            const ry = Math.max(0, rect.boundingBox.y - offsetY);
+                            const rw = rect.boundingBox.width;
+                            const rh = rect.boundingBox.height;
+                            const x = Math.round(rx / scaleX);
+                            const y = Math.round(ry / scaleY);
+                            const w = Math.round(rw / scaleX);
+                            const h = Math.round(rh / scaleY);
+                            return { x, y, w, h };
+                        };
+                        // Match detections to last recognized server targets by IoU
+                        const detectionTargets = latestDetections.map(d => toSrc(d));
+                        const newTargets = [];
+                        detectionTargets.forEach(det => {
+                            let best = null; let bestIoU = 0;
+                            for (const t of lastServerTargets) {
+                                const j = iou(det, { x: t.x, y: t.y, w: t.w, h: t.h });
+                                if (j > bestIoU) { bestIoU = j; best = t; }
+                            }
+                            const label = (best && best.label) ? best.label : 'Unknown';
+                            const conf = (best && best.confidence != null) ? best.confidence : null;
+                            newTargets.push({ ...det, label, confidence: conf, srcW: vw, srcH: vh });
+                        });
+                        if (newTargets.length) {
+                            updateTrackersFromDetections(newTargets, performance.now());
+                        }
+                    }).catch(() => {}).finally(() => { pendingDetection = false; });
+                }
+                // Map tracker boxes (source coords) directly to overlay coords for sticky boxes
+                const trackersArr = Array.from(faceTrackers.values());
+                displayOverlayBoxes = trackersArr.map(b => {
+                    const scaleX = dispW / (b.srcW || vw);
+                    const scaleY = dispH / (b.srcH || vh);
+                    const x = Math.round(offsetX + b.x * scaleX);
+                    const y = Math.round(offsetY + b.y * scaleY);
+                    const w = Math.round(b.w * scaleX);
+                    const h = Math.round(b.h * scaleY);
+                    return { x, y, w, h, label: b.label, confidence: b.confidence };
+                });
+                // Clear and draw
+                octx.clearRect(0, 0, desiredW, desiredH);
+                octx.save();
+                octx.lineWidth = 3;
+                octx.font = '16px system-ui, -apple-system, Segoe UI, Roboto, Arial';
+                displayOverlayBoxes.forEach(b => {
+                    if (b.w < 10 || b.h < 10) return;
+                    octx.strokeStyle = 'rgba(255,255,255,0.95)';
+                    octx.strokeRect(b.x, b.y, b.w, b.h);
+                    const text = b.confidence != null ? `${b.label} • ${Math.round(b.confidence)}%` : `${b.label}`;
+                    const tw = Math.ceil(octx.measureText(text).width);
+                    const padX = 10, padY = 6;
+                    const rectW = tw + padX * 2;
+                    const rectH = 22;
+                    let tx = Math.round(b.x + b.w / 2 - rectW / 2);
+                    let ty = Math.round(b.y - 24);
+                    if (ty < 4) ty = 4;
+                    if (tx < 4) tx = 4;
+                    if (tx + rectW > desiredW - 4) tx = desiredW - rectW - 4;
+                    octx.fillStyle = 'rgba(0,0,0,0.6)';
+                    octx.fillRect(tx, ty, rectW, rectH);
+                    octx.fillStyle = '#fff';
+                    octx.textBaseline = 'middle';
+                    octx.fillText(text, tx + padX, ty + rectH / 2);
+                });
+                octx.restore();
+                const v = document.getElementById('videoElement');
+                if (v && typeof v.requestVideoFrameCallback === 'function') {
+                    v.requestVideoFrameCallback(() => rafDraw());
+                } else {
+                    requestAnimationFrame(rafDraw);
+                }
+            };
+            const v = document.getElementById('videoElement');
+            if (v && typeof v.requestVideoFrameCallback === 'function') {
+                v.requestVideoFrameCallback(() => rafDraw());
+            } else {
+                requestAnimationFrame(rafDraw);
+            }
+        }
+
+        // Launch external Python camera app via backend (native OpenCV window)
+        window.openAttendancePopup = async function() {
+            try {
+                const cid = await ensureClassId();
+                const sid = getCurrentSessionId();
+                const resp = await fetch('/api/launch_camera_app', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sid, class_id: cid, gui: true })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !data.ok) {
+                    alert('Failed to start external camera app' + (data.error ? (': ' + data.error) : ''));
+                    return;
+                }
+                // Update UI to indicate external camera is running
+                sessionActive = true;
+                sessionStartTime = new Date();
+                const startBtn = document.getElementById('startBtn');
+                const pauseBtn = document.getElementById('pauseBtn');
+                const stopBtn = document.getElementById('stopBtn');
+                if (startBtn) startBtn.style.display = 'none';
+                if (pauseBtn) pauseBtn.style.display = 'none';
+                if (stopBtn) stopBtn.style.display = 'inline-flex';
+                const endBtn = document.getElementById('endSessionBtn');
+                if (endBtn) endBtn.style.display = 'inline-flex';
+                // Hide any in-browser camera UI
+                const cameraFeed = document.getElementById('cameraFeed');
+                const overlay = document.getElementById('recognitionOverlay');
+                const videoEl = document.getElementById('videoElement');
+                const overlayCanvas = document.getElementById('overlayCanvas');
+                if (cameraFeed) cameraFeed.style.display = 'none';
+                if (overlay) overlay.style.display = 'none';
+                if (videoEl) videoEl.style.display = 'none';
+                if (overlayCanvas) overlayCanvas.style.display = 'none';
+                const fb = document.getElementById('faceFeedback');
+                if (fb) { fb.textContent = 'External camera app launched. A native preview window should appear. Recognition will update attendance automatically.'; fb.style.display = 'block'; }
+                // Start timer and stats polling
+                startSessionTimer();
+                startAttendancePolling();
+            } catch (e) {
+                alert('Error launching external camera app: ' + e.message);
+            }
+        }
+
+        // Attach launcher in main window
+        document.addEventListener('DOMContentLoaded', () => {
+            const cameraFeed = document.getElementById('cameraFeed');
+            const overlay = document.getElementById('recognitionOverlay');
+            const controls = document.querySelector('.camera-controls');
+            const launcher = document.getElementById('popupLauncher');
+            // If opened as popup, show camera feed; else show launcher only
+            if (IS_POPUP) {
+                document.body.classList.add('popup-mode');
+                if (cameraFeed) cameraFeed.style.display = 'block';
+                if (overlay) overlay.style.display = 'block';
+                if (controls) controls.style.display = 'none';
+                if (launcher) launcher.style.display = 'none';
+                try { startBrowserCamera(); } catch (_) {}
+            } else {
+                document.body.classList.remove('popup-mode');
+                if (cameraFeed) cameraFeed.style.display = 'none';
+                if (overlay) overlay.style.display = 'none';
+                if (controls) controls.style.display = 'none';
+                if (launcher) launcher.style.display = 'flex';
+                const startPopupBtn = document.getElementById('startCameraPopupBtn');
+                if (startPopupBtn) startPopupBtn.style.display = 'inline-block';
+            }
+        });
+
+        // Enforce minimum popup window size
+        function enforcePopupMinSize() {
+            const MIN_W = 900;
+            const MIN_H = 600;
+            function ensureSize() {
+                try {
+                    const w = Math.max(window.innerWidth, MIN_W);
+                    const h = Math.max(window.innerHeight, MIN_H);
+                    if (window.innerWidth < MIN_W || window.innerHeight < MIN_H) {
+                        window.resizeTo(w, h);
+                    }
+                    document.documentElement.style.minWidth = MIN_W + 'px';
+                    document.documentElement.style.minHeight = MIN_H + 'px';
+                    document.body.style.minWidth = MIN_W + 'px';
+                    document.body.style.minHeight = MIN_H + 'px';
+                    const feed = document.getElementById('cameraFeed');
+                    if (feed) {
+                        feed.style.minWidth = (MIN_W - 48) + 'px';
+                        feed.style.minHeight = (MIN_H - 160) + 'px';
+                    }
+                } catch (_) {}
+            }
+            ensureSize();
+            window.addEventListener('resize', ensureSize);
+        }
+
+        async function startSession() {
+            // Delegate to external app launcher (shows end-session on success)
+            return openAttendancePopup();
+        }
+
+        function pauseSession() {
+            if (sessionActive) {
+                sessionActive = false;
+                clearInterval(sessionTimer);
+                document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-play"></i> Resume';
+                document.getElementById('pauseBtn').onclick = resumeSession;
+            }
+        }
+
+        function resumeSession() {
+            if (!sessionActive) {
+                sessionActive = true;
+                startSessionTimer();
+                document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-pause"></i> Pause';
+                document.getElementById('pauseBtn').onclick = pauseSession;
+            }
+        }
+
+        // Simple browser camera preview for popup window
+        async function startBrowserCamera() {
+            const videoEl = document.getElementById('videoElement');
+            const feed = document.getElementById('cameraFeed');
+            if (!videoEl || !feed) return;
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                videoEl.srcObject = stream;
+                videoEl.setAttribute('playsinline', 'true');
+                videoEl.style.display = 'block';
+                feed.style.display = 'block';
+                try { await videoEl.play(); } catch (_) {}
+                // Draw overlay boxes smoothly
+                startOverlayLoop();
+            } catch (err) {
+                console.error('Camera preview failed:', err);
+                const fb = document.getElementById('faceFeedback');
+                if (fb) { fb.textContent = 'Unable to access camera. Check browser permissions.'; fb.style.display = 'block'; }
+            }
+        }
+
+        let attendancePollRef = null;
+        function startAttendancePolling() {
+            const sid = getCurrentSessionId();
+            if (attendancePollRef) clearInterval(attendancePollRef);
+            attendancePollRef = setInterval(async () => {
+                try {
+                    const resp = await fetch(`/api/attendance_summary/${encodeURIComponent(sid)}`);
+                    if (!resp.ok) return;
+                    const s = await resp.json();
+                    const pc = document.getElementById('presentCount');
+                    if (pc && typeof s.present_students === 'number') pc.textContent = s.present_students;
+                    const list = document.getElementById('recognizedStudents');
+                    if (list && Array.isArray(s.present_list)) {
+                        list.innerHTML = s.present_list.length ? '' : '<div style="text-align: center; color: var(--text-secondary); padding: 2rem;">No students recognized yet</div>';
+                        s.present_list.forEach(item => {
+                            const el = document.createElement('div');
+                            el.className = 'student-item';
+                            el.setAttribute('data-student-id', item.student_id);
+                            const displayName = (item.name && String(item.name).trim()) ? item.name : (item.student_id || 'Unknown');
+                            const initials = String(displayName).split(/\s+/).filter(Boolean).map(n => (n[0] || '')).join('') || '?';
+                            el.innerHTML = `
+                                <div class="student-avatar">${initials}</div>
+                                <div class="student-info">
+                                    <div class="student-name">${displayName}</div>
+                                    <div class="student-id">${item.student_id}</div>
+                                </div>
+                                <div class="attendance-status status-present">Present</div>
+                            `;
+                            list.appendChild(el);
+                        });
+                    }
+                } catch (_) {}
+            }, 2000);
+        }
+
+        async function stopSession() {
+            sessionActive = false;
+            clearInterval(sessionTimer);
+            if (attendancePollRef) { clearInterval(attendancePollRef); attendancePollRef = null; }
+            try {
+                await fetch('/api/stop_camera_app', { method: 'POST' });
+            } catch (_) {}
+            const startBtn = document.getElementById('startBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            if (startBtn) startBtn.style.display = 'inline-flex';
+            if (pauseBtn) pauseBtn.style.display = 'none';
+            if (stopBtn) stopBtn.style.display = 'none';
+            const endBtn = document.getElementById('endSessionBtn');
+            if (endBtn) endBtn.style.display = 'none';
+            const fb = document.getElementById('faceFeedback');
+            if (fb) { fb.textContent = 'External camera app stopped.'; fb.style.display = 'block'; }
+            saveAttendanceData();
+            console.log('External attendance session stopped');
+        }
+
+        // Fullscreen controls for camera feed
+        function toggleFullscreen() {
+            const el = document.getElementById('cameraFeed');
+            const isActive = !!document.fullscreenElement;
+            if (!isActive) {
+                if (el && el.requestFullscreen) {
+                    el.requestFullscreen().catch(() => {});
+                }
+                document.body.classList.add('fullscreen-active');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+                document.body.classList.remove('fullscreen-active');
+            }
+        }
+        document.addEventListener('fullscreenchange', () => {
+            const active = !!document.fullscreenElement;
+            document.body.classList.toggle('fullscreen-active', active);
+        });
+
+        function endSession() {
+            if (confirm('Are you sure you want to end this session? Attendance data will be saved.')) {
+                stopSession();
+                
+                // Save attendance data (API call)
+                saveAttendanceData();
+                
+                // Redirect to dashboard attendance view
+                setTimeout(() => {
+                    window.location.href = '/dashboard/attendance';
+                }, 2000);
+            }
+        }
+
+        function startSessionTimer() {
+            sessionTimer = setInterval(() => {
+                if (sessionActive && sessionStartTime) {
+                    const now = new Date();
+                    const elapsed = Math.floor((now - sessionStartTime) / 1000);
+                    const hours = Math.floor(elapsed / 3600).toString().padStart(2, '0');
+                    const minutes = Math.floor((elapsed % 3600) / 60).toString().padStart(2, '0');
+                    const seconds = (elapsed % 60).toString().padStart(2, '0');
+                    
+                    document.getElementById('sessionTime').textContent = `${hours}:${minutes}:${seconds}`;
+                }
+            }, 1000);
+        }
+
+        function startFaceRecognition() {
+            // Prevent duplicate recognition loops
+            if (window._recognitionLoopStarted) {
+                return;
+            }
+            window._recognitionLoopStarted = true;
+            // Metrics UI state and helpers
+            if (!window.__metricsInit) {
+                window.__metricsInit = true;
+                const overlay = document.getElementById('recognitionOverlay');
+                // Create toggle button
+                const btn = document.createElement('button');
+                btn.id = 'metricsToggle';
+                btn.title = 'Show performance metrics';
+                btn.textContent = 'ℹ︎';
+                btn.style.position = 'absolute';
+                btn.style.right = '8px';
+                btn.style.top = '8px';
+                btn.style.zIndex = '1000';
+                btn.style.width = '28px';
+                btn.style.height = '28px';
+                btn.style.borderRadius = '50%';
+                btn.style.border = 'none';
+                btn.style.background = 'rgba(0,0,0,0.5)';
+                btn.style.color = '#fff';
+                btn.style.cursor = 'pointer';
+                // Create panel
+                const panel = document.createElement('div');
+                panel.id = 'metricsPanel';
+                panel.style.position = 'absolute';
+                panel.style.right = '8px';
+                panel.style.top = '44px';
+                panel.style.zIndex = '999';
+                panel.style.minWidth = '220px';
+                panel.style.maxWidth = '280px';
+                panel.style.padding = '8px 10px';
+                panel.style.borderRadius = '8px';
+                panel.style.background = 'rgba(0,0,0,0.65)';
+                panel.style.color = '#fff';
+                panel.style.fontSize = '12px';
+                panel.style.display = 'none';
+                panel.innerHTML = '<div style="font-weight:600;margin-bottom:6px;">Frame Metrics</div><div id="metricsContent">Waiting…</div>';
+                btn.addEventListener('click', () => {
+                    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+                });
+                overlay.appendChild(btn);
+                overlay.appendChild(panel);
+                // Performance Scan card removed per request
+            }
+            function updateHud(result) {
+                const hud = document.getElementById('hudPanel');
+                if (!hud) return;
+                const pick = (arr) => Array.isArray(arr) && arr.length ? arr[0] : null;
+                const item = pick(result.recognized_students) || pick(result.low_confidence_faces) || pick(result.unknown_faces);
+                const conf = item && typeof item.confidence === 'number' ? Math.round(item.confidence) : null;
+                const ff = result.frame_feedback || {};
+                const det = ff.detector_used || '—';
+                const flags = Array.isArray(ff.preproc_flags) ? ff.preproc_flags.join(', ') : '';
+                hud.innerHTML = (conf != null ? `<div class="hud-percent">${conf}%</div>` : '<div class="hud-percent">—</div>') +
+                    `<div style="font-size:0.8rem;">${det}${flags ? ' • ' + flags : ''}</div>`;
+            }
+            // Adaptive cadence and HUD status helpers
+            let adaptiveDelayMs = 1000;
+            let consecutiveNoFace = 0;
+            let lastLatencyMs = 0;
+            let backoffMs = 0;
+            const setNextDelay = (hasFaces) => {
+                const base = Math.max(350, Math.round(lastLatencyMs) + (hasFaces ? 150 : 450));
+                const withNoFace = hasFaces ? base : Math.min(1500, base + Math.min(600, consecutiveNoFace * 120));
+                adaptiveDelayMs = Math.min(2000, withNoFace);
+            };
+            const updateHudStatus = (text) => {
+                const hud = document.getElementById('hudPanel');
+                if (hud) hud.innerHTML = `<div class="hud-percent">—</div><div style="font-size:0.8rem;">${text}</div>`;
+            };
+            const processFrame = async () => {
+                if (!sessionActive) return;
+                try {
+                    const videoElement = document.getElementById('videoElement');
+                    const canvas = document.getElementById('canvasElement');
+                    const overlayCanvas = document.getElementById('overlayCanvas');
+                    const octx = overlayCanvas ? overlayCanvas.getContext('2d') : null;
+                    const ctx = canvas.getContext('2d');
+                    const vw = videoElement.videoWidth || 640;
+                    const vh = videoElement.videoHeight || 480;
+                    const targetShort = 480; // downscale to reduce CPU and stutter
+                    const shortSide = Math.min(vw, vh);
+                    const scale = Math.min(1, targetShort / shortSide);
+                    canvas.width = Math.round(vw * scale);
+                    canvas.height = Math.round(vh * scale);
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    // Draw video frame directly without rotation
+                    ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                    // Send full canvas to backend (no ROI crop)
+                    const jpegQuality = 0.8;
+                    const imageData = canvas.toDataURL('image/jpeg', jpegQuality);
+                    const classId = await ensureClassId();
+                    const t0 = performance.now();
+                    // Fetch with timeout using AbortController
+                    const controller = new AbortController();
+                    const reqTimeoutMs = Math.max(3500, Math.round(lastLatencyMs) + 1500);
+                    const timeoutId = setTimeout(() => controller.abort(), reqTimeoutMs);
+                    const response = await fetch('/api/recognize_faces', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image: imageData, class_id: classId, session_id: getCurrentSessionId() }),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    const latencyMs = performance.now() - t0;
+                    lastLatencyMs = latencyMs;
+                    if (response.ok) {
+                        const result = await response.json();
+                        // Process recognized students
+                        if (result.recognized_students && result.recognized_students.length > 0) {
+                            result.recognized_students.forEach(student => {
+                                if (!recognizedStudents.has(student.student_id) && !absentOverrides.has(student.student_id)) {
+                                    recognizeStudent({ id: student.student_id, name: student.name, confidence: student.confidence });
+                                }
+                            });
+                            // Propagate results back to main control window
+                            try {
+                                if (IS_POPUP && window.opener && result.recognized_students.length > 0) {
+                                    window.opener.postMessage({ type: 'recognized', students: result.recognized_students }, window.location.origin);
+                                }
+                            } catch (_) {}
+                        }
+                        // Update metrics panel with last frame data
+                        try {
+                            const metricsPanel = document.getElementById('metricsPanel');
+                            const metricsContent = document.getElementById('metricsContent');
+                            const pick = (arr) => Array.isArray(arr) && arr.length ? arr[0] : null;
+                            const mItem = pick(result.recognized_students) || pick(result.low_confidence_faces) || pick(result.unknown_faces);
+                            const m = mItem && mItem.metrics ? mItem.metrics : null;
+                            if (metricsPanel && metricsContent) {
+                                if (m) {
+                                    metricsContent.innerHTML = `
+                                        <div>distance: <strong>${m.distance}</strong> (thr ${m.threshold})</div>
+                                        <div>cosine: <strong>${m.cosine}</strong></div>
+                                        <div>mae/mse: <strong>${m.mae}</strong> / <strong>${m.mse}</strong></div>
+                                        <div>encoding: <strong>${m.enc_len}</strong></div>
+                                        <div>brightness: <strong>${m.brightness}</strong></div>
+                                        <div>frame brightness: <strong>${(result.frame_feedback && result.frame_feedback.brightness) ?? '-'}</strong></div>
+                                        <div>face area: <strong>${m.face_rel_area}</strong></div>
+                                        <div>detector: <strong>${m.detector_used || (result.frame_feedback && result.frame_feedback.detector_used) || '-'}</strong></div>
+                                        <div>preproc: <strong>${Array.isArray(m.preproc_flags) ? m.preproc_flags.join(', ') : (Array.isArray(result.frame_feedback?.preproc_flags) ? result.frame_feedback.preproc_flags.join(', ') : '-')}</strong></div>
+                                        <div>votes: <strong>${m.votes ?? '-'}</strong> / <strong>${m.required_votes ?? '-'}</strong></div>
+                                        <div>borderline: <strong>${m.borderline ? 'yes' : 'no'}</strong></div>
+                                        <div>reason: <strong>${Array.isArray(result.user_guidance?.next_steps) && result.user_guidance.next_steps.length ? result.user_guidance.next_steps[0] : '-'}</strong></div>
+                                    `;
+                                    const ve = Array.isArray(result.vote_events) ? result.vote_events.slice(-3) : [];
+                                    if (ve.length) {
+                                        metricsContent.innerHTML += '<div style="margin-top:6px;font-weight:600;">Vote Events</div>' + ve.map(e => `<div>${e.type} ${e.student_id ? ('#'+e.student_id) : ''} ${e.count != null ? ('count '+e.count) : ''} ${e.gap_sec != null ? ('gap '+e.gap_sec+'s') : ''}</div>`).join('');
+                                    }
+                                } else {
+                                    const ff = result.frame_feedback || {};
+                                    const flags = Array.isArray(ff.preproc_flags) ? ff.preproc_flags.join(', ') : '-';
+                                    metricsContent.innerHTML = `
+                                        <div>detector: <strong>${ff.detector_used || '-'}</strong></div>
+                                        <div>frame brightness: <strong>${ff.brightness ?? '-'}</strong></div>
+                                        <div>preproc: <strong>${flags}</strong></div>
+                                        <div>reason: <strong>${Array.isArray(result.user_guidance?.next_steps) && result.user_guidance.next_steps.length ? result.user_guidance.next_steps[0] : '-'}</strong></div>
+                                    `;
+                                    const ve = Array.isArray(result.vote_events) ? result.vote_events.slice(-3) : [];
+                                    if (ve.length) {
+                                        metricsContent.innerHTML += '<div style="margin-top:6px;font-weight:600;">Vote Events</div>' + ve.map(e => `<div>${e.type} ${e.student_id ? ('#'+e.student_id) : ''} ${e.count != null ? ('count '+e.count) : ''} ${e.gap_sec != null ? ('gap '+e.gap_sec+'s') : ''}</div>`).join('');
+                                    }
+                                }
+                            }
+                        } catch (e) { /* ignore metrics errors */ }
+                        // Update target overlay boxes; drawing is handled by RAF loop for smoothness
+                        const overlayResultStudents = (result.recognized_students || []);
+                        const newTargets = [];
+                        overlayResultStudents.forEach(student => {
+                            if (!student.bbox || !Array.isArray(student.bbox) || student.bbox.length !== 4) return;
+                            const [bx, by, bw, bh] = student.bbox;
+                            newTargets.push({ x: bx, y: by, w: bw, h: bh, label: (student.name || student.student_id || 'Unknown'), confidence: student.confidence, srcW: canvas.width, srcH: canvas.height });
+                        });
+                        if (Array.isArray(result.low_confidence_faces)) {
+                            result.low_confidence_faces.forEach(face => {
+                                if (!face.bbox || !Array.isArray(face.bbox) || face.bbox.length !== 4) return;
+                                const [bx, by, bw, bh] = face.bbox;
+                                newTargets.push({ x: bx, y: by, w: bw, h: bh, label: (face.displayed_name || 'Uncertain'), confidence: face.confidence, srcW: canvas.width, srcH: canvas.height });
+                            });
+                        }
+                        if (Array.isArray(result.unknown_faces)) {
+                            result.unknown_faces.forEach(face => {
+                                if (!face.bbox || !Array.isArray(face.bbox) || face.bbox.length !== 4) return;
+                                const [bx, by, bw, bh] = face.bbox;
+                                const label = face.temp_id ? face.temp_id : 'Unknown';
+                                newTargets.push({ x: bx, y: by, w: bw, h: bh, label, confidence: null, srcW: canvas.width, srcH: canvas.height });
+                            });
+                        }
+                        updateTrackersFromDetections(newTargets, performance.now());
+                        lastServerTargets = newTargets;
+                        
+                        // Helper function to determine if a face box should be drawn
+                        const shouldDrawBox = (faceData, mappedBbox, overlayW, overlayH) => {
+                            if (!mappedBbox || !Array.isArray(mappedBbox) || mappedBbox.length !== 4) return false;
+                            const [x, y, w, h] = mappedBbox;
+                            // Don't draw boxes that are too small or outside the overlay bounds
+                            if (w < 10 || h < 10) return false;
+                            if (x < -w/2 || y < -h/2 || x > overlayW + w/2 || y > overlayH + h/2) return false;
+                            return true;
+                        };
+                        // DOM-based overlay drawing removed; using canvas in popup mode
+                        // Coverage HUD removed; rely on detector feedback + boxes
+                        // Removed 'New Faces' panel and counter updates
+                        updateHud(result);
+                        // Update feedback text based on guidance
+                        const feedbackEl = document.getElementById('faceFeedback');
+                        if (feedbackEl) {
+                            if (result.user_guidance && Array.isArray(result.user_guidance.next_steps) && result.user_guidance.next_steps.length) {
+                                feedbackEl.textContent = result.user_guidance.next_steps.join(' • ');
+                                feedbackEl.style.display = 'block';
+                                feedbackEl.style.color = '#fff';
+                                feedbackEl.style.background = 'rgba(0,0,0,0.6)';
+                            } else if (overlayResultStudents.length > 0) {
+                                feedbackEl.textContent = `Recognized ${overlayResultStudents.length} student(s)`;
+                                feedbackEl.style.display = 'block';
+                                feedbackEl.style.color = '#4CAF50';
+                                feedbackEl.style.background = 'transparent';
+                            } else {
+                                feedbackEl.textContent = 'Hold steady, keep face centered, ensure good lighting.';
+                                feedbackEl.style.display = 'block';
+                                feedbackEl.style.color = '#FF9800';
+                                feedbackEl.style.background = 'transparent';
+                            }
+                        }
+                        // Adaptive next delay based on presence and latency
+                        const totalFacesCount = (result.recognized_students?.length || 0) + (result.low_confidence_faces?.length || 0) + (result.unknown_faces?.length || 0);
+                        const hasFaces = totalFacesCount > 0;
+                        consecutiveNoFace = hasFaces ? 0 : (consecutiveNoFace + 1);
+                        backoffMs = 0; // successful frame clears backoff
+                        setNextDelay(hasFaces);
+                    } else {
+                        // Non-200 response: show HUD/status and backoff
+                        updateHudStatus(`Error ${response.status}`);
+                        const feedbackEl = document.getElementById('faceFeedback');
+                        if (feedbackEl) {
+                            feedbackEl.textContent = `Server error ${response.status}. Retrying…`;
+                            feedbackEl.style.display = 'block';
+                            feedbackEl.style.color = '#FF9800';
+                            feedbackEl.style.background = 'transparent';
+                        }
+                        consecutiveNoFace++;
+                        backoffMs = Math.min(2000, backoffMs ? backoffMs + 500 : 1200);
+                        setNextDelay(false);
+                    }
+                } catch (error) {
+                    console.error('Error in face recognition:', error);
+                    // Distinguish timeout vs other network errors
+                    if ((error && error.name === 'AbortError') || String(error).includes('AbortError')) {
+                        updateHudStatus('Timeout');
+                        const fb = document.getElementById('faceFeedback');
+                        if (fb) {
+                            fb.textContent = 'Recognition timeout. Holding and retrying…';
+                            fb.style.display = 'block';
+                            fb.style.color = '#FF9800';
+                            fb.style.background = 'transparent';
+                        }
+                    } else {
+                        updateHudStatus('Network error');
+                        const fb = document.getElementById('faceFeedback');
+                        if (fb) {
+                            fb.textContent = 'Network error. Retrying…';
+                            fb.style.display = 'block';
+                            fb.style.color = '#FF9800';
+                            fb.style.background = 'transparent';
+                        }
+                    }
+                    consecutiveNoFace++;
+                    backoffMs = Math.min(2500, backoffMs ? backoffMs + 500 : 1500);
+                    setNextDelay(false);
+                }
+                
+                // Continue processing frames
+                if (sessionActive) {
+                    setTimeout(processFrame, adaptiveDelayMs + backoffMs);
+                }
+            };
+            
+            // Start processing after a short delay
+            setTimeout(processFrame, adaptiveDelayMs);
+        }
+
+        // Removed openRegisterFromUnknown handler as 'New Faces' UI is removed
+
+        // Removed unknown faces periodic refresh and load hook
+        
+        function getCurrentSessionId() {
+            if (!window.currentSessionId) {
+                window.currentSessionId = `session_${new Date().toISOString().replace(/[:.]/g, '-')}`;
+            }
+            return window.currentSessionId;
+        }
+        
+        // Resolve/ensure a valid class id for recognition
+        async function ensureClassId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            let classId = urlParams.get('class_id') || sessionStorage.getItem('current_class_id');
+            if (!classId) {
+                try {
+                    const resp = await fetch('/api/classes');
+                    if (resp.ok) {
+                        const classes = await resp.json();
+                        if (Array.isArray(classes) && classes.length) {
+                            // Attempt common id fields
+                            classId = classes[0].id || classes[0].class_id || classes[0][0];
+                            if (classId) {
+                                sessionStorage.setItem('current_class_id', classId);
+                                const feedbackEl = document.getElementById('faceFeedback');
+                                if (feedbackEl) {
+                                    feedbackEl.textContent = 'No class selected – using your first class automatically';
+                                    feedbackEl.style.display = 'block';
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Unable to auto-select class:', e);
+                }
+            }
+            return classId;
+        }
+        
+        function clearFaceOverlay() {
+            const overlay = document.getElementById('recognitionOverlay');
+            const oldBoxes = overlay.querySelectorAll('.face-box');
+            oldBoxes.forEach(box => overlay.removeChild(box));
+        }
+
+        function recognizeStudent(student) {
+            recognizedStudents.add(student.id);
+            
+            // Add to recognized students list
+            const container = document.getElementById('recognizedStudents');
+            if (container.children.length === 1 && container.children[0].textContent.includes('No students')) {
+                container.innerHTML = '';
+            }
+            
+            const studentElement = document.createElement('div');
+            studentElement.className = 'student-item';
+            studentElement.setAttribute('data-student-id', student.id);
+            const displayName = (student.name && String(student.name).trim()) ? student.name : (student.id || 'Unknown');
+            const initials = String(displayName).split(/\s+/).filter(Boolean).map(n => (n[0] || '')).join('') || '?';
+            studentElement.innerHTML = `
+                <div class="student-avatar">${initials}</div>
+                <div class="student-info">
+                    <div class="student-name">${displayName}</div>
+                    <div class="student-id">${student.id}</div>
+                </div>
+                <div class="attendance-status status-pending">Recording…</div>
+                <button class="mark-absent-btn" onclick="markAbsent('${student.id}','${displayName}')">Mark Absent</button>
+            `;
+            
+            container.appendChild(studentElement);
+            
+            document.getElementById('presentCount').textContent = recognizedStudents.size;
+            
+            // Keep HUD updates, but do not draw face boxes
+            showFaceDetection(student.name);
+            
+            // Immediately persist attendance (present)
+            (async () => {
+                try {
+                    const fb = document.getElementById('faceFeedback');
+                    const cid = await ensureClassId();
+                    const now = new Date();
+                    const payload = {
+                        student_id: student.id,
+                        session_id: getCurrentSessionId(),
+                        class_id: cid,
+                        status: 'Present',
+                        date: now.toISOString().slice(0, 10),
+                        time: `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`
+                    };
+                    const resp = await fetch('/api/attendance', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await resp.json().catch(() => ({}));
+                    const item = document.querySelector(`.student-item[data-student-id="${student.id}"]`);
+                    const statusEl = item ? item.querySelector('.attendance-status') : null;
+                    if (resp.ok && (data.ok || data.saved || data.already_marked)) {
+                        if (statusEl) {
+                            statusEl.classList.remove('status-pending','status-absent');
+                            statusEl.classList.add('status-present');
+                            statusEl.textContent = 'Present';
+                        }
+                        if (fb) {
+                            fb.textContent = 'Attendance Recorded';
+                            fb.style.display = 'block';
+                            fb.style.background = 'rgba(16,185,129,0.12)';
+                            fb.style.color = '#10b981';
+                            setTimeout(() => { fb.style.display = 'none'; }, 1500);
+                        }
+                        // Refresh server-side summary to keep UI in sync
+                        try { await refreshAttendanceSummary(); } catch (_) {}
+                    } else {
+                        if (statusEl) {
+                            statusEl.classList.remove('status-present');
+                            statusEl.classList.add('status-pending');
+                            statusEl.textContent = 'Retrying…';
+                        }
+                        if (fb) {
+                            fb.textContent = 'Attendance save failed. Will retry.';
+                            fb.style.display = 'block';
+                            fb.style.background = 'rgba(239,68,68,0.12)';
+                            fb.style.color = '#ef4444';
+                            setTimeout(() => { fb.style.display = 'none'; }, 2000);
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Attendance save error:', e);
+                }
+            })();
+            console.log(`Student recognized: ${student.name} (${student.id})`);
+        }
+
+        function showFaceDetection(studentName, confidence = null, bbox = null, status = 'success') {
+            // Draw face boxes only in popup (camera window)
+            if (!IS_POPUP) return;
+            const overlay = document.getElementById('recognitionOverlay');
+            if (!overlay || !bbox || !Array.isArray(bbox) || bbox.length !== 4) return;
+            const [x, y, w, h] = bbox.map(v => Math.round(v));
+            const box = document.createElement('div');
+            box.className = 'face-box';
+            box.style.left = x + 'px';
+            box.style.top = y + 'px';
+            box.style.width = Math.max(0, w) + 'px';
+            box.style.height = Math.max(0, h) + 'px';
+            // Color based on status
+            const colorMap = {
+                success: 'var(--success-color)',
+                warning: '#f59e0b',
+                danger: '#ef4444'
+            };
+            box.style.borderColor = colorMap[status] || 'var(--success-color)';
+            // Label
+            const label = document.createElement('div');
+            label.className = 'face-label';
+            label.textContent = confidence != null ? `${studentName} • ${Math.round(confidence)}%` : `${studentName}`;
+            label.style.background = colorMap[status] || 'var(--success-color)';
+            box.appendChild(label);
+            overlay.appendChild(box);
+        }
+
+        function updatePresentCount() {
+          try {
+            const el = document.getElementById('presentCount');
+            if (el) el.textContent = recognizedStudents.size;
+          } catch (e) { /* noop */ }
+        }
+
+        function markAbsent(studentId, studentName) {
+          try {
+            // Track as absent override to prevent re-adding during recognition
+            absentOverrides.add(studentId);
+            // Remove from present set
+            if (recognizedStudents.has(studentId)) {
+              recognizedStudents.delete(studentId);
+            }
+            updatePresentCount();
+            // Update UI card
+            const item = document.querySelector(`.student-item[data-student-id="${studentId}"]`);
+            if (item) {
+              const statusEl = item.querySelector('.attendance-status');
+              if (statusEl) {
+                statusEl.classList.remove('status-present', 'status-pending');
+                statusEl.classList.add('status-absent');
+                statusEl.textContent = 'Absent';
+              }
+              const btn = item.querySelector('.mark-absent-btn');
+              if (btn) {
+                btn.textContent = 'Mark Present';
+                btn.onclick = () => markPresent(studentId, studentName);
+              }
+            }
+            // Persist absent status
+            {
+              const now = new Date();
+              const payload = {
+                student_id: studentId,
+                session_id: getCurrentSessionId(),
+                status: 'Absent',
+                date: now.toISOString().slice(0, 10),
+                time: `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`
+              };
+              fetch('/api/attendance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              }).catch(() => {});
+              // Send feedback to backend to suppress recognition for this session
+              try {
+                ensureClassId().then(cid => {
+                  const fb = { student_id: studentId, session_id: getCurrentSessionId(), class_id: cid };
+                  fetch('/api/mark_absent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(fb)
+                  }).catch(() => {});
+                }).catch(() => {});
+              } catch (e) { /* noop */ }
+            }
+          } catch (e) {
+            console.warn('Failed to mark absent:', e);
+          }
+        }
+
+        function markPresent(studentId, studentName) {
+          try {
+            // Remove absent override and re-add to present set
+            absentOverrides.delete(studentId);
+            recognizedStudents.add(studentId);
+            updatePresentCount();
+            // Update UI card
+            const item = document.querySelector(`.student-item[data-student-id="${studentId}"]`);
+            if (item) {
+              const statusEl = item.querySelector('.attendance-status');
+              if (statusEl) {
+                statusEl.classList.remove('status-absent', 'status-pending');
+                statusEl.classList.add('status-present');
+                statusEl.textContent = 'Present';
+              }
+              const btn = item.querySelector('.mark-absent-btn');
+              if (btn) {
+                btn.textContent = 'Mark Absent';
+                btn.onclick = () => markAbsent(studentId, studentName);
+              }
+            }
+            // Persist present status
+            {
+              const now = new Date();
+              const payload = {
+                student_id: studentId,
+                session_id: getCurrentSessionId(),
+                status: 'Present',
+                date: now.toISOString().slice(0, 10),
+                time: `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`
+              };
+              fetch('/api/attendance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              }).catch(() => {});
+              // Inform backend to clear suppression for this student in this session
+              try {
+                ensureClassId().then(cid => {
+                  const fb = { student_id: studentId, session_id: getCurrentSessionId(), class_id: cid };
+                  fetch('/api/mark_present', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(fb)
+                  }).catch(() => {});
+                }).catch(() => {});
+              } catch (e) { /* noop */ }
+            }
+          } catch (e) {
+            console.warn('Failed to mark present:', e);
+          }
+        }
+        async function saveAttendanceData() {
+          try {
+            const attendanceData = {
+              session_id: getCurrentSessionId(),
+              session_date: new Date().toISOString(),
+              duration: sessionStartTime ? Math.floor((new Date() - sessionStartTime) / 1000) : 0,
+              students: Array.from(recognizedStudents),
+              absent_students: Array.from(absentOverrides),
+              class_id: (new URLSearchParams(window.location.search)).get('class_id') || sessionStorage.getItem('current_class_id') || null
+            };
+            const response = await fetch('/api/save_attendance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(attendanceData)
+            });
+            if (response.ok) {
+              console.log('Attendance data saved successfully');
+            } else {
+              console.error('Failed to save attendance data');
+            }
+          } catch (error) {
+            console.error('Error saving attendance data:', error);
+          }
+        }
+        // Real-time summary refresh
+        async function refreshAttendanceSummary() {
+          try {
+            const sid = getCurrentSessionId();
+            const res = await fetch(`/api/attendance_summary/${encodeURIComponent(sid)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            // Update present count
+            const pc = document.getElementById('presentCount');
+            if (pc && typeof data.present_students === 'number') {
+              pc.textContent = data.present_students;
+            }
+            // Merge server present list into UI
+            const container = document.getElementById('recognizedStudents');
+            const existingIds = new Set(Array.from(container.querySelectorAll('.student-item .student-id')).map(el => el.textContent));
+            if (Array.isArray(data.present_list)) {
+              data.present_list.forEach(s => {
+                if (!existingIds.has(String(s.student_id))) {
+                  const displayName = (s.name && String(s.name).trim()) ? s.name : (s.student_id || 'Unknown');
+                  const initials = String(displayName).split(/\s+/).filter(Boolean).map(n => (n[0] || '')).join('') || '?';
+                  const item = document.createElement('div');
+                  item.className = 'student-item';
+                  item.setAttribute('data-student-id', s.student_id);
+                  item.innerHTML = `
+                    <div class="student-avatar">${initials}</div>
+                    <div class="student-info">
+                        <div class="student-name">${displayName}</div>
+                        <div class="student-id">${s.student_id}</div>
+                    </div>
+                    <div class="attendance-status status-present">Present</div>
+                    <button class="mark-absent-btn" onclick="markAbsent('${s.student_id}','${displayName}')">Mark Absent</button>
+                  `;
+                  container.appendChild(item);
+                  recognizedStudents.add(s.student_id);
+                }
+              });
+            }
+          } catch (e) {
+            // Non-blocking; ignore refresh errors
+          }
+        }
+        // Start periodic refresh during active session
+        document.addEventListener('DOMContentLoaded', () => {
+          if (window.attendanceRefreshTimer) {
+            clearInterval(window.attendanceRefreshTimer);
+          }
+          window.attendanceRefreshTimer = setInterval(() => {
+            if (sessionActive) {
+              refreshAttendanceSummary().catch(() => {});
+            }
+          }, 4000);
+        });
+        // Class dropdown helpers
+        function getDefaultClasses() {
+            return [
+                { id: 'C101', name: 'Computer Vision 101' },
+                { id: 'AI201', name: 'AI Fundamentals' },
+                { id: 'DS301', name: 'Data Structures' },
+                { id: 'ENG101', name: 'English 101' }
+            ];
+        }
+        async function fetchClasses() {
+            try {
+                const res = await fetch('/api/classes');
+                if (!res.ok) throw new Error('No classes API');
+                const list = await res.json();
+                if (Array.isArray(list) && list.length) return list;
+                return getDefaultClasses();
+            } catch {
+                return getDefaultClasses();
+            }
+        }
+        async function populateClassDropdown() {
+            const select = document.getElementById('classSelect');
+            if (!select) return;
+            const classes = await fetchClasses();
+            // Clear and populate options
+            select.innerHTML = '<option value="" disabled selected>Select class…</option>';
+            classes.forEach(cls => {
+                const opt = document.createElement('option');
+                opt.value = cls.id || cls.class_id;
+                const name = cls.class_name || cls.name || (cls.class_code ? `Class ${cls.class_code}` : 'Unnamed Class');
+                const code = cls.class_code ? ` (${cls.class_code})` : '';
+                opt.textContent = `${name}${code}`;
+                select.appendChild(opt);
+            });
+            // Render class list panel UI
+            renderClassList(classes);
+            // Restore previous selection
+            const savedId = (new URLSearchParams(window.location.search)).get('class_id') || sessionStorage.getItem('current_class_id');
+            if (savedId) {
+                select.value = savedId;
+                setCurrentClassId(savedId, classes);
+                try { updateTotalStudents(); } catch (_) {}
+            }
+            select.addEventListener('change', () => {
+                const cid = select.value;
+                setCurrentClassId(cid, classes);
+                try { updateTotalStudents(); } catch (_) {}
+            });
+            // Dropdown toggle handlers
+            const dropdown = document.getElementById('classDropdown');
+            const toggle = document.getElementById('classDropdownToggle');
+            if (dropdown && toggle) {
+                toggle.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const open = dropdown.classList.toggle('open');
+                    toggle.setAttribute('aria-expanded', open.toString());
+                });
+                document.addEventListener('click', (e) => {
+                    if (!dropdown.contains(e.target)) {
+                        dropdown.classList.remove('open');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        }
+        function renderClassList(classes) {
+            const list = document.getElementById('classList');
+            if (!list) return;
+            list.innerHTML = '';
+            classes.forEach(cls => {
+                const cid = cls.id || cls.class_id;
+                const name = cls.class_name || cls.name || (cls.class_code ? `Class ${cls.class_code}` : 'Unnamed Class');
+                const code = cls.class_code ? ` (${cls.class_code})` : '';
+                const item = document.createElement('div');
+                item.className = 'class-item';
+                item.setAttribute('role', 'listitem');
+                item.dataset.classId = cid;
+                item.innerHTML = `
+                    <div class="class-icon"><i class="fas fa-layer-group"></i></div>
+                    <div class="class-content">
+                        <div class="class-title">${name}${code}</div>
+                    </div>
+                `;
+                item.addEventListener('click', () => {
+                    const select = document.getElementById('classSelect');
+                    const isActive = item.classList.contains('active');
+                    if (isActive) {
+                        // Toggle off selection
+                        if (select) {
+                            select.value = '';
+                        }
+                        clearCurrentClassSelection(classes);
+                    } else {
+                        // Select this class
+                        if (select) {
+                            select.value = cid;
+                        }
+                        setCurrentClassId(cid, classes);
+                    }
+                    const dd = document.getElementById('classDropdown');
+                    const tg = document.getElementById('classDropdownToggle');
+                    if (dd && tg) {
+                        dd.classList.remove('open');
+                        tg.setAttribute('aria-expanded', 'false');
+                    }
+                });
+                list.appendChild(item);
+            });
+        }
+        
+        function highlightClassItem(cid) {
+            const items = document.querySelectorAll('.class-item');
+            items.forEach(el => {
+                if (String(el.dataset.classId) === String(cid)) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+        }
+        function updateClassBadge(cid, classes) {
+            // Keep badge hidden to avoid duplicate label next to list
+            const badge = document.getElementById('classBadge');
+            if (!badge) return;
+            const found = classes.find(c => String(c.id || c.class_id) === String(cid));
+            if (found) {
+                const name = found.class_name || found.name || (found.class_code ? `Class ${found.class_code}` : 'Unnamed Class');
+                const code = found.class_code ? ` (${found.class_code})` : '';
+                badge.textContent = `${name}${code}`;
+                badge.style.display = 'none';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        function updateDropdownLabel(cid, classes) {
+            try {
+                const label = document.getElementById('dropdownLabel');
+                if (!label) return;
+                const found = classes.find(c => String(c.id || c.class_id) === String(cid));
+                if (found) {
+                    const name = found.class_name || found.name || (found.class_code ? `Class ${found.class_code}` : 'Unnamed Class');
+                    const code = found.class_code ? ` (${found.class_code})` : '';
+                    label.textContent = `${name}${code}`;
+                } else {
+                    label.textContent = 'Select Class';
+                }
+            } catch (e) { /* noop */ }
+        }
+        // Centralize selection updates so clicks and changes behave the same
+        function setCurrentClassId(cid, classes) {
+            try {
+                if (!cid) return;
+                sessionStorage.setItem('current_class_id', cid);
+                updateClassBadge(cid, classes);
+                highlightClassItem(cid);
+                updateDropdownLabel(cid, classes);
+                updateUrlClassId(cid);
+                try { updateTotalStudents(); } catch (_) {}
+            } catch (e) { /* noop */ }
+        }
+        function updateUrlClassId(cid) {
+            try {
+                const url = new URL(window.location.href);
+                if (cid) {
+                    url.searchParams.set('class_id', cid);
+                } else {
+                    url.searchParams.delete('class_id');
+                }
+                window.history.replaceState(null, '', url.toString());
+            } catch (e) { /* noop */ }
+        }
+        function clearCurrentClassSelection(classes) {
+            try {
+                sessionStorage.removeItem('current_class_id');
+                updateDropdownLabel(null, classes);
+                updateClassBadge(null, classes);
+                highlightClassItem(null);
+                updateUrlClassId(null);
+            } catch (e) { /* noop */ }
+        }
+        async function ensureClassId() {
+            // Ensure a class is selected; auto-select first option if not
+            const select = document.getElementById('classSelect');
+            if (!select) return null;
+            if (!select.value) {
+                const classes = await fetchClasses();
+                if (classes.length) {
+                    const firstId = classes[0].id || classes[0].class_id || classes[0][0];
+                    if (firstId) {
+                        select.value = firstId;
+                        setCurrentClassId(firstId, classes);
+                    }
+                }
+            }
+            return select.value || null;
+        }
+
+        async function updateTotalStudents() {
+            try {
+                const cid = (new URLSearchParams(window.location.search)).get('class_id') || sessionStorage.getItem('current_class_id');
+                const response = await fetch('/api/students');
+                const students = await response.json();
+                let total = 0;
+                if (cid) {
+                    total = students.filter(s => String(s.class_id) === String(cid)).length;
+                } else {
+                    total = Array.isArray(students) ? students.length : 0;
+                }
+                const el = document.getElementById('totalStudents');
+                if (el) el.textContent = total;
+            } catch (error) {
+                console.error('Error updating total students:', error);
+                const el = document.getElementById('totalStudents');
+                if (el) el.textContent = '—';
+            }
+        }
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await updateTotalStudents();
+                await populateClassDropdown();
+            } catch (error) {
+                console.error('Error loading student data:', error);
+            }
+        });
+
+        // Overlay quality detection removed; feedback now driven by recognition results
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+            }
+            if (window.faceDetectionInterval) {
+                clearInterval(window.faceDetectionInterval);
+            }
+        });
+    </script>
+    <script src="{{ url_for('static', filename='theme-toggle.js') }}"></script>
+    <script>
+function exportSessionCsv() {
+  try {
+    const sid = getCurrentSessionId();
+    const url = `/api/export_attendance/${encodeURIComponent(sid)}`;
+    window.open(url, '_blank');
+  } catch (e) {
+    alert('Could not export CSV: ' + e.message);
+  }
+}
+
+async function shareSessionEmail() {
+  try {
+    const recipient = prompt('Enter recipient email address');
+    if (!recipient) return;
+    const sid = getCurrentSessionId();
+    const res = await fetch('/api/share_report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sid, email: recipient, format: 'csv' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && (data.success || data.status === 'queued')) {
+      alert('Report sent via email successfully.');
+    } else {
+      alert('Failed to send email: ' + (data.error || res.statusText));
+    }
+  } catch (e) {
+    alert('Error sending email: ' + e.message);
+  }
+}
+    </script>

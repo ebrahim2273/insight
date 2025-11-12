@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management - InSight</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dark-theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='wallpaper-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-animations.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='chatbot.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Students page specific styles */
+        .students-container {
+            min-height: 100vh;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .students-header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: var(--spacing-xl);
+            text-align: center;
+        }
+
+        .students-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .students-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .students-content {
+            padding: var(--spacing-xl);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .students-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+            gap: var(--spacing-md);
+        }
+
+        .search-filter {
+            display: flex;
+            gap: var(--spacing-md);
+            flex: 1;
+        }
+
+        .search-input {
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .students-table-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .students-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .students-table th {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-weight: 600;
+            padding: var(--spacing-md);
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Enrollment chips */
+        .enrollment-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 16px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); }
+        .chip-remove { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; }
+        .chip-remove:hover { color: var(--accent-red); }
+        .enrollment-controls { display: flex; gap: 8px; margin-top: 12px; }
+
+        .students-table td {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            vertical-align: middle;
+        }
+
+        .students-table tbody tr:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .student-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--border-color);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: var(--spacing-sm);
+            justify-content: center;
+        }
+
+        .btn-sm {
+            padding: var(--spacing-sm) var(--spacing-md);
+            font-size: 0.875rem;
+            border-radius: var(--border-radius-sm);
+        }
+
+        @media (max-width: 768px) {
+            .students-content {
+                padding: var(--spacing-md);
+            }
+            
+            .students-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-filter {
+                flex-direction: column;
+            }
+            
+            .students-table-container {
+                overflow-x: auto;
+            }
+
+            .classes-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .students-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+            animation: fadeInLeft 0.6s ease-out 0.2s both;
+        }
+
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: var(--text-primary);
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            text-shadow: none;
+        }
+
+        .page-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: var(--spacing-lg);
+            border-radius: var(--border-radius-lg);
+            margin-bottom: var(--spacing-xl);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--spacing-md);
+            animation: slideInUp 0.6s ease-out 0.6s both;
+            transition: all 0.3s ease;
+        }
+
+        .controls:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.15),
+                0 0 0 1px rgba(255, 255, 255, 0.3) inset;
+        }
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 0.75rem;
+            background: linear-gradient(180deg, var(--bg-tertiary), rgba(255, 255, 255, 0.02));
+            border: 1.5px solid var(--border-color);
+            padding: 0.35rem;
+            border-radius: 28px;
+            margin-right: 1rem;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+            animation: fadeInLeft 0.6s ease-out 0.8s both;
+        }
+
+        .view-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .view-btn::before {
+            content: none;
+        }
+
+        .view-btn:hover::before {
+            content: none;
+        }
+
+        .view-btn:hover {
+            background: var(--bg-secondary);
+            border-color: var(--border-color);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .view-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--accent-blue);
+        }
+
+        .view-btn.active {
+            background: var(--accent-blue);
+            color: #ffffff;
+            border-color: var(--accent-blue);
+            box-shadow: none;
+            transform: none;
+        }
+
+        .search-filter {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex: 1;
+            animation: fadeInRight 0.6s ease-out 0.9s both;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 300px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--accent-teal);
+            box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+
+        .class-filter {
+            padding: 0.75rem 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 1rem;
+            background: white;
+            min-width: 150px;
+        }
+
+        .class-filter:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-violet) 100%);
+            color: white;
+            animation: fadeInUp 0.6s ease-out 1s both;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: var(--accent-error);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-success {
+            background: var(--accent-success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(139, 213, 202, 0.35);
+        }
+
+        /* Dropdown menu styles for class actions */
+        .dropdown-menu .menu-item { display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; background: transparent; color: var(--text-primary); border: none; cursor: pointer; font-size: 0.95rem; }
+        .dropdown-menu .menu-item:hover { background: var(--bg-secondary); }
+
+        .classes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: var(--spacing-xl);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .class-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            min-height: 280px;
+        }
+
+        .class-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .class-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .class-card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .class-card-code {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .class-card-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-md);
+            margin: var(--spacing-md) 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: var(--spacing-sm);
+            background: var(--bg-tertiary);
+            border-radius: var(--border-radius-sm);
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .class-card-actions {
+            margin-top: auto;
+            display: flex;
+            gap: var(--spacing-sm);
+            justify-content: center;
+        }
+
+        /* Students grid */
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: var(--spacing-lg);
+        }
+
+        .student-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            text-align: center;
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            animation: scaleIn 0.6s ease-out both;
+        }
+
+        .student-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .student-card-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0 auto var(--spacing-md);
+        }
+
+        .student-card-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .student-card-id {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .student-card-class {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .student-card-actions {
+            margin-top: auto;
+            display: flex;
+            gap: var(--spacing-sm);
+            justify-content: center;
+        }
+
+        .class-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+
+        .class-card:hover::before {
+            opacity: 1;
+        }
+
+        .class-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.15),
+                0 0 0 1px rgba(255, 255, 255, 0.3) inset;
+            border-color: var(--accent-blue);
+        }
+
+        .class-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .class-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+            background: linear-gradient(135deg, #333, #667eea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .class-code {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .class-code::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .class-code:hover::before {
+            left: 100%;
+        }
+
+        .class-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 0.75rem;
+            background: rgba(248, 249, 250, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+            background: rgba(102, 126, 234, 0.1);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+
+        .class-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .student-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .student-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .student-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-violet) 100%);
+        }
+
+        .student-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-violet) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            margin: 0 auto 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .student-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .student-info {
+            text-align: center;
+        }
+
+        .student-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .student-id {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .student-class {
+            background: var(--bg-tertiary);
+            color: var(--accent-blue);
+            padding: 0.25rem 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .student-stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 1rem 0;
+            padding: 1rem 0;
+            border-top: 1px solid #e9ecef;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .student-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            min-width: 90px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .btn-outline:hover {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-primary);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.7;
+        }
+
+        .empty-state-title {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state-text {
+            opacity: 0.9;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .alert-success {
+            background: var(--bg-tertiary);
+            color: var(--accent-success);
+            border: 1px solid var(--accent-success);
+        }
+
+        .alert-error {
+            background: var(--bg-tertiary);
+            color: var(--accent-error);
+            border: 1px solid var(--accent-error);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        .close {
+            font-size: 2rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.3s ease;
+        }
+
+        .close:hover {
+            color: var(--accent-error);
+        }
+
+        .student-detail-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            margin: 0 auto 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .student-detail-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .detail-section {
+            margin-bottom: 2rem;
+        }
+
+        .detail-section h3 {
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--accent-blue);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-item {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .attendance-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .attendance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+        }
+
+        .attendance-present {
+            border-left: 4px solid #28a745;
+        }
+
+        .attendance-absent {
+            border-left: 4px solid #dc3545;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-present {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge-absent {
+            background: #dc3545;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-filter {
+                flex-direction: column;
+            }
+
+            .search-box {
+                max-width: none;
+            }
+
+            .students-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                margin: 2% auto;
+                width: 95%;
+            }
+        }
+
+        /* Selection checkbox styling (classes/students Select mode) */
+        .select-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border-color);
+            border-radius: 4px;
+            display: inline-block;
+            position: relative;
+            outline: none;
+            cursor: pointer;
+            background-color: var(--bg-tertiary);
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .select-checkbox:hover {
+            border-color: var(--accent-blue);
+        }
+
+        .select-checkbox:focus {
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.25);
+            border-color: var(--accent-blue);
+        }
+
+        /* Show a small tick when checked */
+        .select-checkbox:checked {
+            border-color: var(--accent-blue);
+            background-color: var(--bg-tertiary);
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M20.285 6.709a1 1 0 0 0-1.414-1.414L9 15.168l-3.87-3.87a1 1 0 1 0-1.415 1.414l4.577 4.577a1 1 0 0 0 1.414 0l10.579-10.57z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 14px 14px; /* small tick */
+        }
+    </style>
+    <style>
+      /* Theme-aware modal and inputs */
+      .modal { background-color: rgba(0,0,0,0.5); backdrop-filter: blur(5px); }
+      body.light-theme .modal { background-color: rgba(255,255,255,0.6); }
+      .modal-content { background: var(--bg-secondary); border: 1px solid var(--border-color); box-shadow: var(--shadow-xl); }
+      .detail-label { color: var(--text-primary); }
+      .detail-value { border: 1px solid var(--border-color); padding: 0.75rem; border-radius: 8px; width: 100%; background: var(--bg-tertiary); color: var(--text-primary); }
+      .detail-value::placeholder { color: var(--text-muted); }
+      .detail-value:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.25); }
+    </style>
+</head>
+<body>
+{% set active_page = 'class_management' %}
+{% include 'navbar.html' %}
+    <div class="viewport-16-9">
+      <div class="viewport-content">
+
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">📚 Class Management</h1>
+            <p class="page-subtitle">Manage classes and students in one place</p>
+        </div>
+
+        <div class="alert alert-success" id="successAlert"></div>
+        <div class="alert alert-error" id="errorAlert"></div>
+
+        <div class="controls">
+            <div class="search-filter">
+                <div class="view-toggle" style="padding: 6px 10px;">
+                    <button class="view-btn" id="classViewBtn" onclick="switchView('classes')">Classes</button>
+                    <button class="view-btn active" id="studentViewBtn" onclick="switchView('students')">Students</button>
+                </div>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Search..." onkeyup="performSearch()">
+                </div>
+                <select id="classFilter" class="class-filter" onchange="filterContent()" style="display: none;">
+                    <option value="">All Classes</option>
+                </select>
+            </div>
+            <div class="action-buttons">
+                <a href="/register" class="btn btn-success" id="addStudentBtn">Add Student</a>
+                <button class="btn btn-primary" onclick="openAddClassModal()" id="addClassBtn" style="display: none;">Add Class</button>
+                
+
+                
+
+                <button class="btn btn-outline" id="backBtn" onclick="goBackToClasses()" style="display: none;">Back to Classes</button>
+                <!-- Add or Move a student to the current class (shown when viewing a specific class) -->
+                <div id="addStudentToClassControls" style="display: none; gap: 8px; align-items: center;">
+                    <select id="addStudentSelect" class="detail-value" style="width: auto; min-width: 260px;">
+                        <option value="">Select a student...</option>
+                    </select>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-outline" id="addStudentToClassBtnAdd" onclick="addSelectedStudentToClass('add')">Add (keeps both)</button>
+                        <button class="btn btn-primary" id="addStudentToClassBtnMove" onclick="addSelectedStudentToClass('move')">Move (delete previous)</button>
+                    </div>
+                    <div class="dropdown" style="position: relative;">
+                        <button class="btn btn-outline" id="classActionsDropdownBtn" onclick="toggleClassActionsMenu()" aria-expanded="false">Actions ▾</button>
+                        <div class="dropdown-menu" id="classActionsMenu" style="display:none; position:absolute; top:100%; left:0; background:#fff; border:1px solid #e9ecef; border-radius:6px; box-shadow:0 4px 10px rgba(0,0,0,0.08); min-width: 220px; z-index: 10;">
+                            <button class="menu-item" style="width:100%; text-align:left; padding:8px 12px;" onclick="addSelectedStudentToClass('add')">Add (keeps both)</button>
+                            <button class="menu-item" style="width:100%; text-align:left; padding:8px 12px;" onclick="addSelectedStudentToClass('move')">Move (delete previous)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Classes View -->
+        <div class="classes-grid" id="classesGrid" style="display: none;">
+            <!-- Classes will be loaded here -->
+        </div>
+
+        <!-- Students View -->
+        <div class="students-grid" id="studentsGrid" style="display: grid;">
+            <!-- Students will be loaded here -->
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <div class="empty-state-icon">👥</div>
+            <h2 class="empty-state-title">No Students Found</h2>
+            <p class="empty-state-text">Start by adding students to your classes</p>
+            <a href="/register" class="btn btn-success">Add Your First Student</a>
+        </div>
+    </div>
+
+    <!-- Student Detail Modal -->
+    <div id="studentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Student Details</h2>
+                <span class="close" onclick="closeStudentModal()">&times;</span>
+            </div>
+            <div id="studentDetails">
+                <!-- Student details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Class Modal -->
+    <div id="addClassModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add New Class</h2>
+                <span class="close" onclick="closeAddClassModal()">&times;</span>
+            </div>
+            <form id="addClassForm" onsubmit="event.preventDefault(); addNewClass();">
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <label class="detail-label" for="className">Class Name *</label>
+                        <input type="text" id="className" name="className" required class="detail-value" placeholder="Enter class name">
+                    </div>
+                    <div class="detail-item">
+                        <label class="detail-label" for="classCode">Class Code</label>
+                        <input type="text" id="classCode" name="classCode" class="detail-value" placeholder="Enter class code">
+                    </div>
+                </div>
+                <div class="detail-item" style="margin-top: 1rem;">
+                    <label class="detail-label" for="teacherName">Teacher's Name</label>
+                    <input type="text" id="teacherName" name="teacherName" class="detail-value" placeholder="Enter teacher's name">
+                </div>
+                <div class="detail-item" style="margin-top: 1rem;">
+                    <label class="detail-label" for="description">Description</label>
+                    <textarea id="description" name="description" rows="3" class="detail-value" style="resize: vertical;" placeholder="Optional description"></textarea>
+                </div>
+                <div style="text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e9ecef;">
+                    <button type="button" class="btn btn-outline" onclick="closeAddClassModal()" style="margin-right: 1rem;">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Class</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div id="addStudentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add New Student</h2>
+                <span class="close" onclick="closeAddStudentModal()">&times;</span>
+            </div>
+            <form id="addStudentForm" onsubmit="event.preventDefault(); addNewStudent();">
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <label class="detail-label" for="newStudentName">Student Name *</label>
+                        <input type="text" id="newStudentName" name="studentName" required class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;" placeholder="Enter student name">
+                    </div>
+                    <div class="detail-item">
+                        <label class="detail-label" for="newStudentId">Student ID *</label>
+                        <input type="text" id="newStudentId" name="studentId" required class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;" placeholder="Unique student ID">
+                    </div>
+                </div>
+                <div class="detail-grid" style="margin-top: 1rem;">
+                    <div class="detail-item">
+                        <label class="detail-label" for="newStudentEmail">Email</label>
+                        <input type="email" id="newStudentEmail" name="email" class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;" placeholder="Enter email (optional)">
+                    </div>
+                    <div class="detail-item">
+                        <label class="detail-label" for="newStudentClass">Class *</label>
+                        <select id="newStudentClass" name="classId" required class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;"></select>
+                    </div>
+                </div>
+                <div class="detail-item" style="margin-top: 1rem;">
+                    <label class="detail-label" for="newStudentPhotos">Photos *</label>
+                    <input type="file" id="newStudentPhotos" accept="image/*" multiple class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;">
+                    <small style="color: #6c757d;">Upload 3–10 clear face photos. JPG/PNG.</small>
+                </div>
+                <div style="text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e9ecef;">
+                    <button type="button" class="btn btn-outline" onclick="closeAddStudentModal()" style="margin-right: 1rem;">Cancel</button>
+                    <button type="submit" class="btn btn-success">Add Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Class Modal -->
+     <div id="editClassModal" class="modal">
+         <div class="modal-content">
+             <div class="modal-header">
+                 <h2 class="modal-title">Edit Class</h2>
+                 <span class="close" onclick="closeEditClassModal()">&times;</span>
+             </div>
+             <form id="editClassForm" onsubmit="event.preventDefault(); updateClass();">
+                 <input type="hidden" id="editClassId">
+                 <div class="detail-grid">
+                     <div class="detail-item">
+                         <label class="detail-label" for="editClassName">Class Name *</label>
+                         <input type="text" id="editClassName" name="className" required class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;">
+                     </div>
+                     <div class="detail-item">
+                         <label class="detail-label" for="editClassCode">Class Code</label>
+                         <input type="text" id="editClassCode" name="classCode" class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;">
+                     </div>
+                 </div>
+                 <div class="detail-item" style="margin-top: 1rem;">
+                     <label class="detail-label" for="editTeacherName">Teacher's Name</label>
+                     <input type="text" id="editTeacherName" name="teacherName" class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;" placeholder="Enter teacher's name">
+                 </div>
+                 <div class="detail-item" style="margin-top: 1rem;">
+                     <label class="detail-label" for="editClassDescription">Description</label>
+                     <textarea id="editClassDescription" name="description" rows="3" class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%; resize: vertical;"></textarea>
+                 </div>
+                 <div style="text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e9ecef;">
+                     <button type="button" class="btn btn-outline" onclick="closeEditClassModal()" style="margin-right: 1rem;">Cancel</button>
+                     <button type="submit" class="btn btn-primary">Update Class</button>
+                 </div>
+             </form>
+         </div>
+     </div>
+     
+     <!-- Edit Student Modal -->
+     <div id="editStudentModal" class="modal">
+         <div class="modal-content">
+             <div class="modal-header">
+                 <h2 class="modal-title">Edit Student</h2>
+                 <span class="close" onclick="closeEditStudentModal()">&times;</span>
+             </div>
+             <form id="editStudentForm" onsubmit="event.preventDefault(); updateStudent();">
+                 <input type="hidden" id="editStudentId">
+                 <div class="detail-grid">
+                     <div class="detail-item">
+                         <label class="detail-label" for="editStudentName">Student Name *</label>
+                         <input type="text" id="editStudentName" name="studentName" required class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;">
+                     </div>
+                     <div class="detail-item">
+                         <label class="detail-label" for="editStudentStudentId">Student ID *</label>
+                         <input type="text" id="editStudentStudentId" name="studentId" required class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;">
+                     </div>
+                 </div>
+                 <div class="detail-grid" style="margin-top: 1rem;">
+                     <div class="detail-item">
+                         <label class="detail-label" for="editStudentEmail">Email</label>
+                         <input type="email" id="editStudentEmail" name="email" class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;">
+                     </div>
+                     <div class="detail-item">
+                         <label class="detail-label" for="editStudentClass">Class *</label>
+                         <select id="editStudentClass" name="classId" required class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px; width: 100%;">
+                             <!-- Options will be populated dynamically -->
+                         </select>
+                     </div>
+                 </div>
+                 <div style="text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e9ecef;">
+                     <button type="button" class="btn btn-outline" onclick="closeEditStudentModal()" style="margin-right: 1rem;">Cancel</button>
+                     <button type="submit" class="btn btn-primary">Update Student</button>
+                 </div>
+             </form>
+         </div>
+     </div>
+
+    
+
+    <!-- Include Chatbot -->
+    {% include 'chatbot.html' %}
+
+    <script>
+        let allClasses = [];
+        let allStudents = [];
+        let dataLoaded = false; // Track if initial data has been loaded
+        let currentView = 'classes';
+        let selectedClassId = null;
+        let selectedClassName = '';
+        let selectionMode = false;
+        let selectedStudentIds = new Set();
+        let selectedClassIds = new Set();
+
+        // Load students and classes when page loads
+        document.addEventListener('DOMContentLoaded', async function() {
+            if (!dataLoaded) {
+                showLoadingState();
+                try {
+                    // Load students first, then classes to avoid race condition
+                    await loadStudents();
+                    await loadClasses();
+                    // Initialize the view to ensure proper UI setup
+                    switchView('classes');
+                    dataLoaded = true;
+                } catch (error) {
+                    console.error('Error during initialization:', error);
+                    showAlert('Error loading data', 'error');
+                } finally {
+                    hideLoadingState();
+                }
+            }
+        });
+
+        function showLoadingState() {
+            const classesGrid = document.getElementById('classesGrid');
+            const studentsGrid = document.getElementById('studentsGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            classesGrid.style.display = 'none';
+            studentsGrid.style.display = 'none';
+            emptyState.style.display = 'block';
+            emptyState.innerHTML = `
+                <div class="empty-state-icon">⏳</div>
+                <h2 class="empty-state-title">Loading...</h2>
+                <p class="empty-state-text">Please wait while we load your data</p>
+            `;
+        }
+
+        function hideLoadingState() {
+            const emptyState = document.getElementById('emptyState');
+            emptyState.style.display = 'none';
+        }
+
+        async function loadClasses() {
+            try {
+                const response = await fetch('/api/classes');
+                const data = await response.json().catch(() => null);
+                allClasses = Array.isArray(data) ? data : [];
+                
+                const classFilter = document.getElementById('classFilter');
+                classFilter.innerHTML = '<option value="">All Classes</option>';
+                
+                allClasses.forEach(cls => {
+                    const option = document.createElement('option');
+                    option.value = cls.id;
+                    option.textContent = cls.class_name;
+                    classFilter.appendChild(option);
+                });
+                
+                if (!response.ok) {
+                    const msg = data && data.error ? data.error : 'Error loading classes';
+                    showAlert(msg, 'error');
+                }
+                
+                // Display classes if in class view
+                if (currentView === 'classes') {
+                    displayClasses();
+                }
+            } catch (error) {
+                console.error('Error loading classes:', error);
+                allClasses = [];
+                showAlert('Error loading classes', 'error');
+            }
+        }
+
+        function switchView(view) {
+            currentView = view;
+            const classViewBtn = document.getElementById('classViewBtn');
+            const studentViewBtn = document.getElementById('studentViewBtn');
+            const classesGrid = document.getElementById('classesGrid');
+            const studentsGrid = document.getElementById('studentsGrid');
+            const classFilter = document.getElementById('classFilter');
+            const backBtn = document.getElementById('backBtn');
+            const addClassBtn = document.getElementById('addClassBtn');
+            const addStudentBtn = document.getElementById('addStudentBtn');
+            const searchInput = document.getElementById('searchInput');
+            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+            const selectionToggleBtn = document.getElementById('selectionToggleBtn');
+            const copyNamesBtn = document.getElementById('copyNamesBtn');
+            
+            if (view === 'classes') {
+                if (classViewBtn) classViewBtn.classList.add('active');
+                if (studentViewBtn) studentViewBtn.classList.remove('active');
+                if (classesGrid) classesGrid.style.display = 'grid';
+                if (studentsGrid) studentsGrid.style.display = 'none';
+                if (classFilter) classFilter.style.display = 'none';
+                if (backBtn) backBtn.style.display = 'none';
+                if (addClassBtn) addClassBtn.style.display = 'inline-flex';
+                if (addStudentBtn) addStudentBtn.style.display = 'none';
+                if (bulkDeleteBtn) bulkDeleteBtn.style.display = selectionMode && selectedClassIds.size > 0 ? 'inline-flex' : 'none';
+                if (selectionToggleBtn) selectionToggleBtn.style.display = 'inline-flex';
+                if (copyNamesBtn) copyNamesBtn.style.display = selectionMode && selectedClassIds.size > 0 ? 'inline-flex' : 'none';
+                if (searchInput) searchInput.placeholder = 'Search classes...';
+                selectedClassId = null;
+                displayClasses();
+            } else {
+                if (classViewBtn) classViewBtn.classList.remove('active');
+                if (studentViewBtn) studentViewBtn.classList.add('active');
+                if (classesGrid) classesGrid.style.display = 'none';
+                if (studentsGrid) studentsGrid.style.display = 'grid';
+                if (classFilter) classFilter.style.display = 'block';
+                if (backBtn) backBtn.style.display = 'none';
+                if (addClassBtn) addClassBtn.style.display = 'none';
+                if (addStudentBtn) addStudentBtn.style.display = 'inline-flex';
+                if (bulkDeleteBtn) bulkDeleteBtn.style.display = selectionMode && selectedStudentIds.size > 0 ? 'inline-flex' : 'none';
+                if (selectionToggleBtn) selectionToggleBtn.style.display = 'inline-flex';
+                if (copyNamesBtn) copyNamesBtn.style.display = selectionMode && selectedStudentIds.size > 0 ? 'inline-flex' : 'none';
+                if (searchInput) searchInput.placeholder = 'Search students...';
+                displayStudents(allStudents);
+            }
+        }
+
+function displayClasses() {
+            const classesGrid = document.getElementById('classesGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (!Array.isArray(allClasses)) {
+                allClasses = [];
+            }
+            
+            if (allClasses.length === 0) {
+                classesGrid.style.display = 'none';
+                emptyState.style.display = 'block';
+                emptyState.innerHTML = `
+                    <div class="empty-state-icon">📚</div>
+                    <h2 class="empty-state-title">No Classes Found</h2>
+                    <p class="empty-state-text">Start by creating classes for your students</p>
+                    <a href="/classes" class="btn btn-primary">Manage Classes</a>
+                `;
+                return;
+            }
+            
+            classesGrid.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            // Compute student count using API fields when available; fallback to local list
+            classesGrid.innerHTML = allClasses.map(cls => {
+                const list = Array.isArray(allStudents) ? allStudents : [];
+                const derivedCount = list.filter(s => s.class_id == cls.id).length;
+                const studentCount = (typeof cls.student_count === 'number') ? cls.student_count : derivedCount;
+                const avgRate = (typeof cls.overall_attendance_rate === 'number') ? cls.overall_attendance_rate : ((typeof cls.attendance_rate === 'number') ? cls.attendance_rate : null);
+                const enrollRate = (typeof cls.enrollment_attendance_rate === 'number') ? cls.enrollment_attendance_rate : (
+                    (typeof cls.present_today === 'number' && studentCount > 0) ? ((cls.present_today * 100.0) / studentCount) : null
+                );
+                const sessionsCount = (typeof cls.sessions_count === 'number') ? cls.sessions_count : null;
+                const checked = selectedClassIds.has(cls.id) ? 'checked' : '';
+                const selectionCheckbox = selectionMode ? `<input type=\"checkbox\" class=\"select-checkbox\" ${checked} onclick=\"event.stopPropagation(); toggleSelectClass(${cls.id}, this.checked)\">` : '';
+                return `
+                    <div class=\"class-card\" onclick=\"${selectionMode ? `toggleSelectClass(${cls.id}, !selectedClassIds.has(${cls.id}))` : `viewClassStudents(${cls.id}, '${cls.class_name}')`}\">
+                        <div class=\"class-header\">
+                            <h3 class=\"class-name\">${cls.class_name}</h3>
+                            <span class=\"class-code\">${cls.class_code}</span>
+                        </div>
+                        <div class=\"class-stats\">
+                            <div class=\"stat-item\">
+                                <span class=\"stat-number\">${studentCount}</span>
+                                <div class=\"stat-label\">Students</div>
+                            </div>
+                            <div class=\"stat-item\">
+                                <span class=\"stat-number\">${avgRate != null ? (Math.round(avgRate * 100) / 100) + '%' : '--'}</span>
+                                <div class=\"stat-label\">Avg Attendance</div>
+                            </div>
+                            <div class=\"stat-item\">
+                                <span class=\"stat-number\">${enrollRate != null ? (Math.round(enrollRate * 100) / 100) + '%' : '--'}</span>
+                                <div class=\"stat-label\">Real-time</div>
+                            </div>
+                            <div class=\"stat-item\">
+                                <span class=\"stat-number\">${sessionsCount != null ? sessionsCount : '--'}</span>
+                                <div class=\"stat-label\">Sessions</div>
+                            </div>
+                        </div>
+                        <div class=\"class-actions\">
+                            ${selectionCheckbox}
+                            ${selectionMode ? '' : `<button class=\"btn btn-outline btn-sm\" onclick=\"event.stopPropagation(); editClass(${cls.id})\">✏️ Edit</button>`}
+                            ${selectionMode ? '' : `<button class=\"btn btn-primary btn-sm\" onclick=\"event.stopPropagation(); viewClassStudents(${cls.id}, '${cls.class_name}')\">👥 View Students</button>`}
+                            ${selectionMode ? '' : `<button class=\"btn btn-danger btn-sm\" onclick=\"event.stopPropagation(); deleteClass(${cls.id}, '${cls.class_name}')\">🗑️ Delete</button>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function viewClassStudents(classId, className) {
+            selectedClassId = classId;
+            selectedClassName = className || '';
+            // Update UI to show students view
+            const classesGrid = document.getElementById('classesGrid');
+            const studentsGrid = document.getElementById('studentsGrid');
+            const backBtn = document.getElementById('backBtn');
+            const addClassBtn = document.getElementById('addClassBtn');
+            const searchInput = document.getElementById('searchInput');
+            const addControls = document.getElementById('addStudentToClassControls');
+            
+            classesGrid.style.display = 'none';
+            studentsGrid.style.display = 'grid';
+            backBtn.style.display = 'inline-block';
+            addClassBtn.style.display = 'none';
+            searchInput.placeholder = `Search students in ${className}...`;
+            if (addControls) addControls.style.display = 'flex';
+            
+            // Update page title
+            const pageTitle = document.querySelector('.page-title');
+            const pageSubtitle = document.querySelector('.page-subtitle');
+            pageTitle.textContent = `${className} Students`;
+            pageSubtitle.textContent = `Manage students in ${className}`;
+            // Populate dropdown and roster from backend junction table
+            await populateAddStudentSelect();
+            try {
+                const resp = await fetch(`/api/classes/${classId}/students`);
+                const roster = await resp.json().catch(() => []);
+                const list = Array.isArray(roster) ? roster : [];
+                // Normalize fields to match display expectations
+                const normalized = list.map(s => ({
+                    id: s.id,
+                    name: s.name,
+                    student_id: s.student_id,
+                    email: s.email,
+                    class_id: selectedClassId,
+                    class_name: selectedClassName
+                }));
+                displayStudents(normalized);
+            } catch (e) {
+                console.error('Error loading class roster:', e);
+                showAlert('Error loading class roster', 'error');
+            }
+        }
+
+function goBackToClasses() {
+            selectedClassId = null;
+            selectedClassName = '';
+            const classesGrid = document.getElementById('classesGrid');
+            const studentsGrid = document.getElementById('studentsGrid');
+            const backBtn = document.getElementById('backBtn');
+            const addClassBtn = document.getElementById('addClassBtn');
+            const searchInput = document.getElementById('searchInput');
+            const addControls = document.getElementById('addStudentToClassControls');
+            
+            classesGrid.style.display = 'grid';
+            studentsGrid.style.display = 'none';
+            backBtn.style.display = 'none';
+            addClassBtn.style.display = 'inline-flex';
+            searchInput.placeholder = 'Search classes...';
+            if (addControls) addControls.style.display = 'none';
+            
+            // Reset page title
+            const pageTitle = document.querySelector('.page-title');
+            const pageSubtitle = document.querySelector('.page-subtitle');
+            pageTitle.textContent = 'Student Management';
+            pageSubtitle.textContent = 'View, manage, and track your students';
+            
+            displayClasses();
+        }
+
+        async function loadStudents() {
+            try {
+                const response = await fetch('/api/students');
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !Array.isArray(data)) {
+                    allStudents = [];
+                    if (!response.ok) {
+                        const msg = data && data.error ? data.error : 'Error loading students';
+                        showAlert(msg, 'error');
+                    }
+                } else {
+                    allStudents = data;
+                }
+                // Only display students if we're in student view
+                if (currentView === 'students') {
+                    displayStudents(allStudents);
+                }
+            } catch (error) {
+                console.error('Error loading students:', error);
+                allStudents = [];
+                showAlert('Error loading students', 'error');
+            }
+        }
+
+        // Populate the dropdown with students not currently enrolled in the selected class
+        async function populateAddStudentSelect() {
+            const select = document.getElementById('addStudentSelect');
+            if (!select || !selectedClassId) return;
+            select.innerHTML = '<option value="">Select a student...</option>';
+            const all = Array.isArray(allStudents) ? allStudents : [];
+            try {
+                const resp = await fetch(`/api/classes/${selectedClassId}/students`);
+                const roster = await resp.json().catch(() => []);
+                const enrolledSet = new Set(Array.isArray(roster) ? roster.map(r => String(r.student_id)) : []);
+                const candidates = all.filter(s => !enrolledSet.has(String(s.student_id)));
+                candidates.forEach(s => {
+                    const opt = document.createElement('option');
+                    const labelName = (s.name && String(s.name).trim()) ? s.name : (s.student_id || 'Unnamed');
+                    const labelId = s.student_id ? ` (${s.student_id})` : '';
+                    opt.value = s.id; // store PK id for move; we also have s.student_id for add
+                    opt.dataset.studentIdStr = s.student_id || '';
+                    opt.textContent = `${labelName}${labelId}`;
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error('Error populating add-student select:', e);
+            }
+        }
+
+        // Add or Move the selected student to the current class
+        async function addSelectedStudentToClass(mode) {
+            try {
+                const select = document.getElementById('addStudentSelect');
+                if (!select) return;
+                const selectedId = select.value ? parseInt(select.value, 10) : null;
+                if (!selectedClassId) {
+                    showAlert('No class selected.', 'error');
+                    return;
+                }
+                if (!selectedId) {
+                    showAlert('Please choose a student to add.', 'error');
+                    return;
+                }
+                const list = Array.isArray(allStudents) ? allStudents : [];
+                const student = list.find(s => Number(s.id) === Number(selectedId));
+                if (!student) {
+                    showAlert('Selected student not found.', 'error');
+                    return;
+                }
+                const studentIdStr = student.student_id || (select.selectedOptions[0]?.dataset?.studentIdStr) || '';
+                if (!studentIdStr) {
+                    showAlert('Student has no student_id.', 'error');
+                    return;
+                }
+                if (mode === 'add') {
+                    // Many-to-many add via enrollments
+                    const resp = await fetch('/api/enrollments', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_id: String(studentIdStr).trim(), class_id: selectedClassId })
+                    });
+                    const data = await resp.json().catch(() => null);
+                    if (!resp.ok) {
+                        const msg = data && data.error ? data.error : 'Failed to add enrollment';
+                        showAlert(msg, 'error');
+                        return;
+                    }
+                } else if (mode === 'move') {
+                    // Move: delete from previous class (enrollment) and set primary class_id to new
+                    // Fetch latest student
+                    const sResp = await fetch(`/api/students/${student.id}`);
+                    const sData = await sResp.json().catch(() => null);
+                    const prevClassId = sResp.ok && sData ? sData.class_id : student.class_id;
+                    if (prevClassId && String(prevClassId) !== String(selectedClassId)) {
+                        try {
+                            await fetch('/api/enrollments', {
+                                method: 'DELETE',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ student_id: String(studentIdStr).trim(), class_id: prevClassId })
+                            });
+                        } catch (e) { /* ignore */ }
+                    }
+                    const payload = {
+                        name: student.name || '',
+                        student_id: studentIdStr,
+                        email: student.email || '',
+                        class_id: selectedClassId
+                    };
+                    const uResp = await fetch(`/api/students/${student.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const uData = await uResp.json().catch(() => null);
+                    if (!uResp.ok) {
+                        const msg = uData && uData.error ? uData.error : 'Failed to move student';
+                        showAlert(msg, 'error');
+                        return;
+                    }
+                    // Ensure enrollment in new class exists for counts
+                    try {
+                        await fetch('/api/enrollments', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ student_id: String(studentIdStr).trim(), class_id: selectedClassId })
+                        });
+                    } catch (e) { /* ignore */ }
+                    // Update local cache primary class
+                    student.class_id = selectedClassId;
+                    student.class_name = selectedClassName || student.class_name;
+                } else {
+                    showAlert('Unknown action.', 'error');
+                    return;
+                }
+                // Refresh roster view from backend and repopulate dropdown
+                try {
+                    const rResp = await fetch(`/api/classes/${selectedClassId}/students`);
+                    const roster = await rResp.json().catch(() => []);
+                    const normalized = (Array.isArray(roster) ? roster : []).map(s => ({
+                        id: s.id,
+                        name: s.name,
+                        student_id: s.student_id,
+                        email: s.email,
+                        class_id: selectedClassId,
+                        class_name: selectedClassName
+                    }));
+                    displayStudents(normalized);
+                } catch (e) { /* noop */ }
+                select.value = '';
+                await populateAddStudentSelect();
+                showAlert(mode === 'move' ? 'Student moved to class.' : 'Student added to class.', 'success');
+            } catch (e) {
+                console.error('Error adding student to class:', e);
+                showAlert('Unexpected error updating enrollment', 'error');
+            }
+        }
+
+
+        function displayStudents(students) {
+            const studentsGrid = document.getElementById('studentsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            const list = Array.isArray(students) ? students : [];
+
+            if (list.length === 0) {
+                studentsGrid.style.display = 'none';
+                emptyState.style.display = 'block';
+                if (selectedClassId) {
+                    emptyState.innerHTML = `
+                        <div class="empty-state-icon">👥</div>
+                        <h2 class="empty-state-title">No Students in This Class</h2>
+                        <p class="empty-state-text">Add students to this class to get started</p>
+                        <button class="btn btn-primary" onclick="openAddStudentModal()">Add Student to Class</button>
+                    `;
+                } else {
+                    emptyState.innerHTML = `
+                        <div class="empty-state-icon">👥</div>
+                        <h2 class="empty-state-title">No Students Found</h2>
+                        <p class="empty-state-text">Start by adding students to your classes</p>
+                        <button class="btn btn-primary" onclick="openAddStudentModal()">Add Your First Student</button>
+                    `;
+                }
+                return;
+            }
+
+            studentsGrid.style.display = 'grid';
+            emptyState.style.display = 'none';
+
+            studentsGrid.innerHTML = list.map(student => {
+                const name = (student.name || '').trim();
+                const initials = name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : (student.student_id ? String(student.student_id).slice(0,2).toUpperCase() : 'NA');
+                const displayName = name || 'Unknown Student';
+                const displayId = student.student_id ? `ID: ${student.student_id}` : 'ID: -';
+                const displayClass = student.class_name || 'Unassigned';
+                const checked = selectedStudentIds.has(student.id) ? 'checked' : '';
+                const selectionCheckbox = selectionMode ? `<input type=\"checkbox\" class=\"select-checkbox\" ${checked} onclick=\"event.stopPropagation(); toggleSelectStudent(${student.id}, this.checked)\">` : '';
+                
+                return `
+                    <div class=\"student-card\" onclick=\"${selectionMode ? `toggleSelectStudent(${student.id}, !selectedStudentIds.has(${student.id}))` : `viewStudentDetails(${student.id})`}\">
+                        <div class=\"student-avatar\">
+                            ${initials}
+                        </div>
+                        <div class=\"student-info\">
+                            <div class=\"student-name\">${displayName}</div>
+                            <div class=\"student-id\">${displayId}</div>
+                            <div class=\"student-class\">${displayClass}</div>
+                        </div>
+                        <div class=\"student-stats\">
+                            <div class=\"stat-item\">
+                                <div class=\"stat-number\">--</div>
+                                <div class=\"stat-label\">Attendance</div>
+                            </div>
+                            <div class=\"stat-item\">
+                                <div class=\"stat-number\">--</div>
+                                <div class=\"stat-label\">Sessions</div>
+                            </div>
+                        </div>
+                        <div class=\"student-actions\">
+                            ${selectionCheckbox}
+                            ${selectionMode ? '' : `<button class=\"btn btn-outline btn-sm\" onclick=\"event.stopPropagation(); editStudent(${student.id})\">✏️ Edit</button>`}
+                            ${selectionMode ? '' : `<button class=\"btn btn-outline btn-sm\" onclick=\"event.stopPropagation(); viewStudentDetails(${student.id})\">👁️ View</button>`}
+                            ${selectionMode ? '' : `<button class=\"btn btn-danger btn-sm\" onclick=\"event.stopPropagation(); deleteStudent(${student.id}, '${name || 'Unknown Student'}')\">🗑️ Delete</button>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Selection helpers
+        function toggleSelectionMode() {
+            selectionMode = !selectionMode;
+            selectedStudentIds.clear();
+            selectedClassIds.clear();
+            const btn = document.getElementById('selectionToggleBtn');
+            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+            const copyNamesBtn = document.getElementById('copyNamesBtn');
+            btn.textContent = selectionMode ? '☑️ Done' : '☑️ Select';
+            if (currentView === 'students') {
+                bulkDeleteBtn.style.display = selectionMode && selectedStudentIds.size > 0 ? 'inline-flex' : 'none';
+                copyNamesBtn.style.display = selectionMode && selectedStudentIds.size > 0 ? 'inline-flex' : 'none';
+                displayStudents(allStudents);
+            } else {
+                bulkDeleteBtn.style.display = selectionMode && selectedClassIds.size > 0 ? 'inline-flex' : 'none';
+                copyNamesBtn.style.display = selectionMode && selectedClassIds.size > 0 ? 'inline-flex' : 'none';
+                displayClasses();
+            }
+        }
+
+        function toggleSelectStudent(id, isSelected) {
+            if (isSelected) {
+                selectedStudentIds.add(id);
+            } else {
+                selectedStudentIds.delete(id);
+            }
+            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+            const copyNamesBtn = document.getElementById('copyNamesBtn');
+            bulkDeleteBtn.style.display = selectionMode && selectedStudentIds.size > 0 ? 'inline-flex' : 'none';
+            copyNamesBtn.style.display = selectionMode && selectedStudentIds.size > 0 ? 'inline-flex' : 'none';
+        }
+
+        function toggleSelectClass(id, isSelected) {
+            if (isSelected) {
+                selectedClassIds.add(id);
+            } else {
+                selectedClassIds.delete(id);
+            }
+            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+            const copyNamesBtn = document.getElementById('copyNamesBtn');
+            bulkDeleteBtn.style.display = selectionMode && selectedClassIds.size > 0 ? 'inline-flex' : 'none';
+            copyNamesBtn.style.display = selectionMode && selectedClassIds.size > 0 ? 'inline-flex' : 'none';
+        }
+
+        async function bulkDeleteSelected() {
+            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+            const selectionToggleBtn = document.getElementById('selectionToggleBtn');
+            const copyNamesBtn = document.getElementById('copyNamesBtn');
+            if (currentView === 'students') {
+                if (selectedStudentIds.size === 0) {
+                    showAlert('No students selected.', 'error');
+                    return;
+                }
+                if (!confirm(`Delete ${selectedStudentIds.size} selected student(s)? This action cannot be undone.`)) {
+                    return;
+                }
+                const ids = Array.from(selectedStudentIds);
+                try {
+                    const response = await fetch('/api/students/bulk_delete', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ student_ids: ids })
+                    });
+                    if (response.ok) {
+                        const result = await response.json();
+                        showAlert(result.message || 'Selected students deleted successfully', 'success');
+                        selectionMode = false;
+                        selectedStudentIds.clear();
+                        selectionToggleBtn.textContent = '☑️ Select';
+                        bulkDeleteBtn.style.display = 'none';
+                        copyNamesBtn.style.display = 'none';
+                        refreshContent();
+                    } else {
+                        const error = await response.json();
+                        showAlert(error.error || 'Failed to bulk delete students', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error bulk deleting students:', error);
+                    showAlert('Error bulk deleting students', 'error');
+                }
+            } else {
+                if (selectedClassIds.size === 0) {
+                    showAlert('No classes selected.', 'error');
+                    return;
+                }
+                if (!confirm(`Delete ${selectedClassIds.size} selected class(es)? This will detach their students.`)) {
+                    return;
+                }
+                const ids = Array.from(selectedClassIds);
+                try {
+                    const response = await fetch('/api/classes/bulk_delete', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ class_ids: ids })
+                    });
+                    if (response.ok) {
+                        const result = await response.json();
+                        showAlert(result.message || 'Selected classes deleted successfully', 'success');
+                        selectionMode = false;
+                        selectedClassIds.clear();
+                        selectionToggleBtn.textContent = '☑️ Select';
+                        bulkDeleteBtn.style.display = 'none';
+                        copyNamesBtn.style.display = 'none';
+                        refreshContent();
+                    } else {
+                        const error = await response.json();
+                        showAlert(error.error || 'Failed to bulk delete classes', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error bulk deleting classes:', error);
+                    showAlert('Error bulk deleting classes', 'error');
+                }
+            }
+        }
+
+        function copySelectedNames() {
+            let names = [];
+            if (currentView === 'students') {
+                const selectedIds = Array.from(selectedStudentIds);
+                const idSet = new Set(selectedIds);
+                names = (Array.isArray(allStudents) ? allStudents : [])
+                    .filter(s => idSet.has(s.id))
+                    .map(s => (s.name || '').trim() || 'Unknown Student');
+            } else {
+                const selectedIds = Array.from(selectedClassIds);
+                const idSet = new Set(selectedIds);
+                names = (Array.isArray(allClasses) ? allClasses : [])
+                    .filter(c => idSet.has(c.id))
+                    .map(c => (c.class_name || '').trim() || 'Unknown Class');
+            }
+            if (names.length === 0) {
+                showAlert('No items selected to copy.', 'error');
+                return;
+            }
+            const text = names.join('\n');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showAlert('Names copied to clipboard', 'success');
+                }).catch(() => {
+                    fallbackCopyTextToClipboard(text);
+                });
+            } else {
+                fallbackCopyTextToClipboard(text);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showAlert('Names copied to clipboard', 'success');
+                } else {
+                    showAlert('Failed to copy names', 'error');
+                }
+            } catch (err) {
+                showAlert('Failed to copy names', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function performSearch() {
+            const rawTerm = document.getElementById('searchInput').value || '';
+            const searchTerm = rawTerm.toLowerCase();
+            
+            if (currentView === 'classes' && !selectedClassId) {
+                const list = Array.isArray(allClasses) ? allClasses : [];
+                const filteredClasses = list.filter(cls => {
+                    const name = (cls.class_name || '').toLowerCase();
+                    const code = (cls.class_code || '').toLowerCase();
+                    return name.includes(searchTerm) || code.includes(searchTerm);
+                });
+                displayFilteredClasses(filteredClasses);
+            } else {
+                const baseStudents = Array.isArray(allStudents) ? allStudents : [];
+                let studentsToSearch = selectedClassId ? baseStudents.filter(student => student.class_id == selectedClassId) : baseStudents;
+                
+                const filteredStudents = studentsToSearch.filter(student => {
+                    const name = (student.name || '').toLowerCase();
+                    const id = (student.student_id || '').toLowerCase();
+                    const className = (student.class_name || '').toLowerCase();
+                    return name.includes(searchTerm) || id.includes(searchTerm) || className.includes(searchTerm);
+                });
+                displayStudents(filteredStudents);
+            }
+        }
+
+        function displayFilteredClasses(classes) {
+            const classesGrid = document.getElementById('classesGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (classes.length === 0) {
+                classesGrid.style.display = 'none';
+                emptyState.style.display = 'block';
+                emptyState.innerHTML = `
+                    <div class="empty-state-icon">🔍</div>
+                    <h2 class="empty-state-title">No Classes Found</h2>
+                    <p class="empty-state-text">Try adjusting your search terms</p>
+                `;
+                return;
+            }
+            
+            classesGrid.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            // Get student counts for each class
+            const classCounts = {};
+            allStudents.forEach(student => {
+                classCounts[student.class_id] = (classCounts[student.class_id] || 0) + 1;
+            });
+            
+            classesGrid.innerHTML = classes.map(cls => {
+                const studentCount = classCounts[cls.id] || 0;
+                return `
+                    <div class="class-card" onclick="viewClassStudents(${cls.id}, '${cls.class_name}')">
+                        <div class="class-header">
+                            <h3 class="class-name">${cls.class_name}</h3>
+                            <span class="class-code">${cls.class_code}</span>
+                        </div>
+                        <div class="class-stats">
+                            <div class="stat-item">
+                                <span class="stat-number">${studentCount}</span>
+                                <div class="stat-label">Students</div>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">--</span>
+                                <div class="stat-label">Avg Attendance</div>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">--</span>
+                                <div class="stat-label">Sessions</div>
+                            </div>
+                        </div>
+                        <div class="class-actions">
+                            <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); editClass(${cls.id})">✏️ Edit</button>
+                            <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); viewClassStudents(${cls.id}, '${cls.class_name}')">👥 View Students</button>
+                            <a class="btn btn-success btn-sm" href="/register?source=class&class_id=${cls.id}" onclick="event.stopPropagation();">➕ Add Student</a>
+                            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteClass(${cls.id}, '${cls.class_name}')">🗑️ Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterContent() {
+            if (currentView === 'students' && !selectedClassId) {
+                const classId = document.getElementById('classFilter').value;
+                const filteredStudents = classId ? 
+                    allStudents.filter(student => student.class_id == classId) : 
+                    allStudents;
+                displayStudents(filteredStudents);
+            }
+        }
+
+        async function refreshContent() {
+            try {
+                showLoadingState();
+                await loadStudents();
+                await loadClasses();
+                // Refresh the current view
+                if (currentView === 'classes') {
+                    displayClasses();
+                } else if (currentView === 'students') {
+                    const filteredStudents = selectedClassId ? 
+                        allStudents.filter(student => student.class_id == selectedClassId) : 
+                        allStudents;
+                    displayStudents(filteredStudents);
+                }
+            } catch (error) {
+                console.error('Error refreshing content:', error);
+                showAlert('Error refreshing data', 'error');
+            } finally {
+                hideLoadingState();
+            }
+        }
+
+        function editClass(classId) {
+            const cls = allClasses.find(c => c.id === classId);
+            if (!cls) return;
+            
+            // Open edit class modal
+            document.getElementById('editClassId').value = cls.id;
+            document.getElementById('editClassName').value = cls.class_name;
+            document.getElementById('editClassCode').value = cls.class_code || '';
+            document.getElementById('editTeacherName').value = cls.teacher || '';
+            document.getElementById('editClassDescription').value = cls.description || '';
+            document.getElementById('editClassModal').style.display = 'block';
+        }
+
+        function openAddClassModal() {
+            document.getElementById('addClassModal').style.display = 'block';
+        }
+
+        function closeAddClassModal() {
+            document.getElementById('addClassModal').style.display = 'none';
+            document.getElementById('addClassForm').reset();
+        }
+
+        function closeEditClassModal() {
+            document.getElementById('editClassModal').style.display = 'none';
+        }
+
+        function openAddStudentModal() {
+            const modal = document.getElementById('addStudentModal');
+            const classSelect = document.getElementById('newStudentClass');
+            classSelect.innerHTML = '';
+
+            // Ensure classes are loaded
+            if (!Array.isArray(allClasses) || allClasses.length === 0) {
+                // Try to load classes, but don't block rendering if it fails
+                loadClasses().catch(() => {});
+            }
+
+            // Populate class options
+            if (Array.isArray(allClasses)) {
+                allClasses.forEach(cls => {
+                    const option = document.createElement('option');
+                    option.value = cls.id;
+                    option.textContent = cls.class_name;
+                    classSelect.appendChild(option);
+                });
+            }
+
+            // Preselect current class if viewing a specific class
+            if (selectedClassId) {
+                classSelect.value = selectedClassId;
+            }
+
+            modal.style.display = 'block';
+        }
+
+        function closeAddStudentModal() {
+            document.getElementById('addStudentModal').style.display = 'none';
+            const form = document.getElementById('addStudentForm');
+            if (form) form.reset();
+        }
+
+        function filesToBase64(fileList) {
+            const files = Array.from(fileList || []);
+            return Promise.all(files.map(file => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            })));
+        }
+
+        async function addNewStudent() {
+            const name = document.getElementById('newStudentName').value.trim();
+            const studentId = document.getElementById('newStudentId').value.trim();
+            const email = document.getElementById('newStudentEmail').value.trim();
+            const classId = document.getElementById('newStudentClass').value;
+            const photosInput = document.getElementById('newStudentPhotos');
+
+            if (!name || !studentId || !classId) {
+                showAlert('Please fill in all required fields.', 'error');
+                return;
+            }
+
+            const files = Array.from(photosInput.files || []);
+            if (files.length < 1) {
+                showAlert('Please upload at least 1 clear face photo.', 'error');
+                return;
+            }
+            if (files.length > 10) {
+                showAlert('Please upload no more than 10 photos.', 'error');
+                return;
+            }
+
+            try {
+                showLoadingState();
+                const imagesBase64 = await filesToBase64(files);
+
+                const payload = {
+                    name: name,
+                    student_id: studentId,
+                    email: email || null,
+                    class_id: parseInt(classId, 10),
+                    images: imagesBase64
+                };
+
+                const response = await fetch('/api/register_student', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                hideLoadingState();
+
+                if (!response.ok) {
+                    const msg = result && result.error ? result.error : 'Failed to add student.';
+                    showAlert(msg, 'error');
+                    return;
+                }
+
+                showAlert(result.message || 'Student added successfully!', 'success');
+                closeAddStudentModal();
+                await refreshContent();
+            } catch (error) {
+                hideLoadingState();
+                console.error('Add student error:', error);
+                showAlert('An unexpected error occurred while adding the student.', 'error');
+            }
+        }
+
+        async function addNewClass() {
+            const form = document.getElementById('addClassForm');
+            const formData = new FormData(form);
+            let className = (formData.get('className') || '').trim();
+            let classCode = (formData.get('classCode') || '').trim();
+            const teacherName = (formData.get('teacherName') || '').trim();
+            const description = (formData.get('description') || '').trim();
+
+            // Validate required fields (backend requires class_name and class_code)
+            if (!className) {
+                showAlert('Class name is required', 'error');
+                return;
+            }
+            // Auto-generate a code if user left it blank
+            if (!classCode) {
+                const prefix = className
+                    .split(/\s+/)
+                    .map(w => w[0] || '')
+                    .join('')
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, '') || 'CLS';
+                const suffix = String(Math.floor(1000 + Math.random() * 9000));
+                classCode = `${prefix}-${suffix}`;
+            }
+
+            const classData = {
+                class_name: className,
+                class_code: classCode,
+                teacher: teacherName,
+                description: description
+            };
+
+            // Guest mode: save locally and render immediately
+            const isGuest = (typeof IS_GUEST !== 'undefined' && IS_GUEST) || window.location.pathname.includes('guest');
+            if (isGuest) {
+                const saved = localStorage.getItem('insight_guest_classes');
+                const list = saved ? JSON.parse(saved) : [];
+                const newClass = { id: Date.now(), ...classData };
+                list.push(newClass);
+                localStorage.setItem('insight_guest_classes', JSON.stringify(list));
+                allClasses = list;
+                showAlert('Class added (guest mode)', 'success');
+                closeAddClassModal();
+                form.reset();
+                // Update filter options and UI
+                const classFilter = document.getElementById('classFilter');
+                if (classFilter) {
+                    classFilter.innerHTML = '<option value="">All Classes</option>';
+                    allClasses.forEach(cls => {
+                        const option = document.createElement('option');
+                        option.value = cls.id;
+                        option.textContent = cls.class_name;
+                        classFilter.appendChild(option);
+                    });
+                }
+                displayClasses();
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/classes', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(classData)
+                });
+
+                const result = await response.json().catch(() => null);
+                if (response.ok) {
+                    showAlert('Class added successfully!', 'success');
+                    closeAddClassModal();
+                    form.reset();
+                    await refreshContent();
+                } else {
+                    const msg = result && result.error ? result.error : 'Failed to add class';
+                    showAlert(msg, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding class:', error);
+                showAlert('Error adding class', 'error');
+            }
+        }
+
+        async function updateClass() {
+            const classId = document.getElementById('editClassId').value;
+            const classData = {
+                class_name: document.getElementById('editClassName').value,
+                class_code: document.getElementById('editClassCode').value,
+                teacher: document.getElementById('editTeacherName').value,
+                description: document.getElementById('editClassDescription').value
+            };
+
+            try {
+                const response = await fetch(`/api/classes/${classId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(classData)
+                });
+
+                if (response.ok) {
+                    showAlert('Class updated successfully!', 'success');
+                    closeEditClassModal();
+                    loadClasses();
+                } else {
+                    const error = await response.json();
+                    showAlert(error.error || 'Failed to update class', 'error');
+                }
+            } catch (error) {
+                console.error('Error updating class:', error);
+                showAlert('Error updating class', 'error');
+            }
+        }
+
+        async function deleteClass(classId, className) {
+            if (!confirm(`Are you sure you want to delete the class "${className}"? This will also remove all students from this class.`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/classes/${classId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showAlert('Class deleted successfully!', 'success');
+                    loadClasses();
+                    loadStudents();
+                } else {
+                    const error = await response.json();
+                    showAlert(error.error || 'Failed to delete class', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting class:', error);
+                showAlert('Error deleting class', 'error');
+            }
+        }
+
+        async function editStudent(studentId) {
+            try {
+                // Fetch student details
+                const response = await fetch(`/api/students/${studentId}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch student details');
+                }
+                
+                const student = await response.json();
+                
+                // Populate edit form
+                document.getElementById('editStudentId').value = student.id;
+                document.getElementById('editStudentName').value = student.name;
+                document.getElementById('editStudentStudentId').value = student.student_id;
+                document.getElementById('editStudentEmail').value = student.email || '';
+                
+                // Populate class dropdown
+                const classSelect = document.getElementById('editStudentClass');
+                classSelect.innerHTML = '';
+                if (!Array.isArray(allClasses) || allClasses.length === 0) {
+                    await loadClasses();
+                }
+                allClasses.forEach(cls => {
+                    const option = document.createElement('option');
+                    option.value = cls.id;
+                    option.textContent = cls.class_name;
+                    option.selected = cls.id === student.class_id;
+                    classSelect.appendChild(option);
+                });
+                
+                // Show modal
+                document.getElementById('editStudentModal').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error fetching student details:', error);
+                showAlert('Failed to load student details', 'error');
+            }
+        }
+        
+        function closeEditStudentModal() {
+            document.getElementById('editStudentModal').style.display = 'none';
+        }
+        
+        async function updateStudent() {
+            const studentId = document.getElementById('editStudentId').value;
+            const studentData = {
+                name: document.getElementById('editStudentName').value,
+                student_id: document.getElementById('editStudentStudentId').value,
+                email: document.getElementById('editStudentEmail').value,
+                class_id: parseInt(document.getElementById('editStudentClass').value)
+            };
+            
+            if (!studentData.name || !studentData.student_id) {
+                showAlert('Name and Student ID are required', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/students/${studentId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(studentData)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    showAlert(result.message || 'Student updated successfully!', 'success');
+                    closeEditStudentModal();
+                    refreshContent();
+                } else {
+                    const error = await response.json();
+                    showAlert(error.error || 'Failed to update student', 'error');
+                }
+            } catch (error) {
+                console.error('Error updating student:', error);
+                showAlert('Error updating student', 'error');
+            }
+        }
+        
+        async function deleteStudent(studentId, studentName) {
+            if (!confirm(`Are you sure you want to delete the student "${studentName}"? This action cannot be undone.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/students/${studentId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    showAlert(result.message || 'Student deleted successfully!', 'success');
+                    refreshContent();
+                } else {
+                    const error = await response.json();
+                    showAlert(error.error || 'Failed to delete student', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting student:', error);
+                showAlert('Error deleting student', 'error');
+            }
+        }
+
+        async function viewStudentDetails(studentId) {
+            try {
+                const response = await fetch(`/api/students/${studentId}`);
+                const student = await response.json();
+                
+                if (student.error) {
+                    showAlert(student.error, 'error');
+                    return;
+                }
+                
+                displayStudentModal(student);
+            } catch (error) {
+                console.error('Error loading student details:', error);
+                showAlert('Error loading student details', 'error');
+            }
+        }
+
+        function displayStudentModal(student) {
+            const safeName = (student.name || 'Unknown Student').trim();
+            const initials = safeName ? safeName.split(' ').map(n => n[0]).join('').toUpperCase() : (student.student_id ? String(student.student_id).slice(0,2).toUpperCase() : 'NA');
+            const stats = student.attendance_stats || { total_sessions: 0, present_count: 0, absent_count: 0, attendance_rate: 0 };
+            const attendanceRate = typeof stats.attendance_rate === 'number' ? stats.attendance_rate : 0;
+            const history = Array.isArray(student.attendance_history) ? student.attendance_history : [];
+            
+            const attendanceHistory = history.map(record => `
+                <div class="attendance-item attendance-${record.status}">
+                    <div>
+                        <strong>${record.date || '-'}</strong> at ${record.time || '-'}
+                    </div>
+                    <span class="status-badge badge-${record.status}">${record.status || '-'}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('studentDetails').innerHTML = `
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <div class="student-detail-avatar">
+                        ${initials}
+                    </div>
+                    <h2>${safeName}</h2>
+                    <p style="color: #6c757d; margin-bottom: 0.5rem;">Student ID: ${student.student_id || '-'}</p>
+                    <p style="color: #6c757d;">Class: ${student.class_name || 'Unassigned'}</p>
+                </div>
+
+                <div class="detail-section">
+                    <h3>📊 Student Information</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">Full Name</div>
+                            <div class="detail-value">${safeName}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Student ID</div>
+                            <div class="detail-value">${student.student_id || '-'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Email</div>
+                            <div class="detail-value">${student.email || 'Not provided'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Class</div>
+                            <div class="detail-value">${student.class_name || 'Unassigned'}</div>
+                        </div>
+                        <div class="detail-item" style="grid-column: 1 / -1;">
+                            <div class="detail-label">Enrollments</div>
+                            <div id="enrollmentChips" class="enrollment-chips"></div>
+                            <div class="enrollment-controls">
+                                <select id="enrollmentClassSelect" class="detail-value" style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 5px;">
+                                    <option value="">Select class...</option>
+                                </select>
+                                <button class="btn btn-primary" onclick="addEnrollmentForCurrentStudent()">Add</button>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Registered</div>
+                            <div class="detail-value">${student.created_at ? new Date(student.created_at).toLocaleDateString() : '-'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Face Data</div>
+                            <div class="detail-value">${student.has_face_data ? '✅ Available' : '❌ Missing'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>📈 Attendance Statistics</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">Total Sessions</div>
+                            <div class="detail-value">${stats.total_sessions}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Present</div>
+                            <div class="detail-value" style="color: #28a745;">${stats.present_count}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Absent</div>
+                            <div class="detail-value" style="color: #dc3545;">${stats.absent_count}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Attendance Rate</div>
+                            <div class="detail-value" style="color: ${attendanceRate >= 80 ? '#28a745' : attendanceRate >= 60 ? '#ffc107' : '#dc3545'};">${attendanceRate}%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>📅 Recent Attendance History</h3>
+                    <div class="attendance-history">
+                        ${attendanceHistory || '<p style="text-align: center; color: #6c757d; padding: 2rem;">No attendance records found</p>'}
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e9ecef;">
+                    <button class="btn btn-danger" onclick="deleteStudent(${student.id}, '${student.name}'); closeStudentModal();">
+                        🗑️ Delete Student
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('studentModal').style.display = 'block';
+            populateEnrollmentSection(student);
+        }
+
+        async function populateEnrollmentSection(student) {
+            try {
+                if (!Array.isArray(allClasses) || allClasses.length === 0) {
+                    await loadClasses();
+                }
+                const select = document.getElementById('enrollmentClassSelect');
+                if (select) {
+                    select.innerHTML = '<option value="">Select class...</option>';
+                    allClasses.forEach(cls => {
+                        const opt = document.createElement('option');
+                        opt.value = cls.id;
+                        opt.textContent = cls.class_name;
+                        select.appendChild(opt);
+                    });
+                }
+                const resp = await fetch(`/api/enrollments?student_id=${encodeURIComponent(student.student_id)}`);
+                const data = await resp.json();
+                const chips = document.getElementById('enrollmentChips');
+                if (chips && Array.isArray(data)) {
+                    chips.innerHTML = '';
+                    data.forEach(en => {
+                        const chip = document.createElement('div');
+                        chip.className = 'chip';
+                        chip.innerHTML = `
+                            <span>${en.class_name || ('Class #' + en.class_id)}</span>
+                            <button class=\"chip-remove\" title=\"Unenroll\" onclick=\"removeEnrollment('${student.student_id}', ${en.class_id})\">✖</button>
+                        `;
+                        chips.appendChild(chip);
+                    });
+                }
+                window.__currentEnrollStudentId = student.student_id;
+            } catch (e) {
+                console.error('Failed to load enrollments', e);
+            }
+        }
+
+        async function addEnrollmentForCurrentStudent() {
+            const studentId = window.__currentEnrollStudentId;
+            const select = document.getElementById('enrollmentClassSelect');
+            const classId = select ? parseInt(select.value) : null;
+            if (!studentId || !classId) {
+                showAlert('Select a class to enroll', 'error');
+                return;
+            }
+            try {
+                const resp = await fetch('/api/enrollments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_id: studentId, class_id: classId })
+                });
+                const result = await resp.json();
+                if (result && result.success) {
+                    showAlert('Enrollment added', 'success');
+                    populateEnrollmentSection({ student_id: studentId });
+                } else {
+                    showAlert((result && result.error) || 'Failed to add enrollment', 'error');
+                }
+            } catch (e) {
+                console.error('Add enrollment failed', e);
+                showAlert('Error adding enrollment', 'error');
+            }
+        }
+
+        async function removeEnrollment(studentId, classId) {
+            try {
+                const resp = await fetch('/api/enrollments', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_id: studentId, class_id: classId })
+                });
+                const result = await resp.json();
+                if (result && result.success) {
+                    showAlert('Enrollment removed', 'success');
+                    populateEnrollmentSection({ student_id: studentId });
+                } else {
+                    showAlert((result && result.error) || 'Failed to remove enrollment', 'error');
+                }
+            } catch (e) {
+                console.error('Remove enrollment failed', e);
+                showAlert('Error removing enrollment', 'error');
+            }
+        }
+
+        
+
+        function closeStudentModal() {
+            document.getElementById('studentModal').style.display = 'none';
+        }
+
+
+        function refreshStudents() {
+            refreshContent();
+            showAlert('Students list refreshed', 'success');
+        }
+
+        function showAlert(message, type) {
+            const alertId = type === 'error' ? 'errorAlert' : 'successAlert';
+            const alertElement = document.getElementById(alertId);
+            
+            // Hide other alerts
+            document.getElementById('successAlert').style.display = 'none';
+            document.getElementById('errorAlert').style.display = 'none';
+            
+            alertElement.textContent = message;
+            alertElement.style.display = 'block';
+            
+            setTimeout(() => {
+                alertElement.style.display = 'none';
+            }, 5000);
+        }
+
+        // Toggle class actions dropdown menu
+        function toggleClassActionsMenu() {
+            const menu = document.getElementById('classActionsMenu');
+            const btn = document.getElementById('classActionsDropdownBtn');
+            if (!menu || !btn) return;
+            const isOpen = menu.style.display === 'block';
+            menu.style.display = isOpen ? 'none' : 'block';
+            btn.setAttribute('aria-expanded', (!isOpen).toString());
+        }
+
+        // Hide actions dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('addStudentToClassControls');
+            const menu = document.getElementById('classActionsMenu');
+            const btn = document.getElementById('classActionsDropdownBtn');
+            if (menu && btn && wrapper && !wrapper.contains(e.target)) {
+                menu.style.display = 'none';
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        // Close modal when clicking outside
+         window.onclick = function(event) {
+             const studentModal = document.getElementById('studentModal');
+             const addClassModal = document.getElementById('addClassModal');
+             const addStudentModal = document.getElementById('addStudentModal');
+             const editClassModal = document.getElementById('editClassModal');
+             const editStudentModal = document.getElementById('editStudentModal');
+             
+             
+             if (event.target === studentModal) {
+                 closeStudentModal();
+             } else if (event.target === addClassModal) {
+                 closeAddClassModal();
+             } else if (event.target === addStudentModal) {
+                 closeAddStudentModal();
+             } else if (event.target === editClassModal) {
+                 closeEditClassModal();
+             } else if (event.target === editStudentModal) {
+                 closeEditStudentModal();
+             }
+         }
+    </script>
+    <script>
+      // Default view is set in the main initializer to 'classes'.
+      // Removed conflicting override that forced 'students' view.
+    </script>
+    <script src="{{ url_for('static', filename='theme-toggle.js') }}"></script>
+</div>
+</div>
+</body>
+</html>

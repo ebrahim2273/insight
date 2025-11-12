@@ -1,0 +1,35 @@
+<nav id="navbar" class="navbar">
+  <div class="navbar-container navbar-content">
+    {% set guest_prefix = '' %}
+    <a href="/dashboard" class="navbar-brand">🎓 InSight</a>
+    <div class="navbar-nav">
+      <a href="/dashboard" class="nav-link {% if active_page=='dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="/dashboard/attendance" class="nav-link {% if active_page=='attendance' %}active{% endif %}">Take Attendance</a>
+      <a href="/analytics" class="nav-link {% if active_page=='analytics' %}active{% endif %}">Analytics</a>
+      <a href="/class-management" class="nav-link {% if active_page=='class_management' %}active{% endif %}">Class Management</a>
+      <a href="/register" class="nav-link {% if active_page=='register' %}active{% endif %}">Add Student</a>
+      <a href="/settings" class="nav-link {% if active_page=='settings' %}active{% endif %}">Settings</a>
+      <a href="/logout" class="nav-link">👤 Logout</a>
+    </div>
+  </div>
+</nav>
+<script>
+// Early theme application: ensures theme persists across pages and avoids flash
+(function() {
+  try {
+    var theme = localStorage.getItem('insight-theme');
+    document.body.classList.remove('light-theme', 'red-theme', 'alt-dark-theme', 'dark-theme');
+    if (theme === 'light') {
+      document.body.classList.add('light-theme');
+    } else if (theme === 'red') {
+      document.body.classList.add('red-theme');
+    } else if (theme === 'alt-dark') {
+      document.body.classList.add('alt-dark-theme');
+    } else if (theme === 'dark') {
+      document.body.classList.add('dark-theme');
+    }
+  } catch (e) {
+    // Ignore errors accessing localStorage
+  }
+})();
+</script>
